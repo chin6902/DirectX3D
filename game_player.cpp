@@ -55,24 +55,24 @@ static bool HitMap(const XMFLOAT3& p);
 
 void GamePlayer_Initialize(const DirectX::XMFLOAT3& position, float angle_y)
 {
-	g_pModel = ModelLoad("assets/models/kirby4.fbx", 0.1f, false);
-	g_Position = position;
-	g_Velocity = { 0.0f, 0.0f, 0.0f };
-	g_TargetDirection = { 1.0f, 0.0f, 0.0f };
-	g_IsGrounded = true;
+    g_pModel = ModelLoad("assets/models/kirby4.fbx", 0.1f, false);
+    g_Position = position;
+    g_Velocity = { 0.0f, 0.0f, 0.0f };
+    g_TargetDirection = { 1.0f, 0.0f, 0.0f };
+    g_IsGrounded = true;
 
-	g_Angle = angle_y;
-	
-	XMVECTOR front =XMVector3TransformNormal({1.0f, 0.0f, 0.0f}, XMMatrixRotationY(g_Angle));
-	XMVECTOR right = XMVector3Cross({0.0f, 1.0f, 0.0f}, front);
+    g_Angle = angle_y;
 
-	XMStoreFloat3(&g_FrontVector, XMVector3Normalize(front));
-	XMStoreFloat3(&g_RightVector, XMVector3Normalize(right));
+    XMVECTOR front = XMVector3TransformNormal({ 1.0f, 0.0f, 0.0f }, XMMatrixRotationY(g_Angle));
+    XMVECTOR right = XMVector3Cross({ 0.0f, 1.0f, 0.0f }, front);
+
+    XMStoreFloat3(&g_FrontVector, XMVector3Normalize(front));
+    XMStoreFloat3(&g_RightVector, XMVector3Normalize(right));
 }
 
 void GamePlayer_Finalize()
 {
-	ModelRelease(g_pModel);
+    ModelRelease(g_pModel);
 }
 
 void GamePlayer_Update(float delta_time)
@@ -107,10 +107,12 @@ void GamePlayer_Update(float delta_time)
     XMVECTOR position = XMLoadFloat3(&g_Position);
 
     // --- Input ---
-    if (InputKeyboard_IsPress(KK_W)) { direction += PlayerCamera_GetFrontVector(); }
-    if (InputKeyboard_IsPress(KK_S)) { direction -= PlayerCamera_GetFrontVector(); }
-    if (InputKeyboard_IsPress(KK_D)) { direction += PlayerCamera_GetRightVector(); }
-    if (InputKeyboard_IsPress(KK_A)) { direction -= PlayerCamera_GetRightVector(); }
+    const XMFLOAT3 cam_front = PlayerCamera_Get().GetGroundFront();
+    const XMFLOAT3 cam_right = PlayerCamera_Get().GetGroundRight();
+    if (InputKeyboard_IsPress(KK_W)) { direction += XMLoadFloat3(&cam_front); }
+    if (InputKeyboard_IsPress(KK_S)) { direction -= XMLoadFloat3(&cam_front); }
+    if (InputKeyboard_IsPress(KK_D)) { direction += XMLoadFloat3(&cam_right); }
+    if (InputKeyboard_IsPress(KK_A)) { direction -= XMLoadFloat3(&cam_right); }
 
     // --- Jump & gravity ---
     if (InputKeyboard_IsTrigger(KK_SPACE) && g_IsGrounded)
@@ -135,11 +137,11 @@ void GamePlayer_Update(float delta_time)
     float diff = XMScalarModAngle(targetAngle - g_Angle);
     float maxStep = PLAYER_ROTATION_SPEED_PER_SEC * delta_time;
 
-    if (std::abs(diff) <= maxStep) 
+    if (std::abs(diff) <= maxStep)
     {
         g_Angle = targetAngle;
     }
-    else    
+    else
     {
         g_Angle += (diff > 0.0f) ? maxStep : -maxStep;
     }
@@ -170,7 +172,7 @@ void GamePlayer_Update(float delta_time)
     pos.y += vel.y * delta_time;
     if (HitMap(pos))
     {
-        if (vel.y < 0.0f) g_IsGrounded = true;  
+        if (vel.y < 0.0f) g_IsGrounded = true;
         pos.y = g_Position.y;
         vel.y = 0.0f;
     }
@@ -207,7 +209,7 @@ static XMMATRIX GetPlayerRotation()
 void GamePlayer_Draw()
 {
 #ifdef _DEBUG
-    Collision3D_Debug_Add(GamePlayer_GetAABB());  
+    Collision3D_Debug_Add(GamePlayer_GetAABB());
 #endif
 
     float alpha = 1.0f;
@@ -223,7 +225,7 @@ void GamePlayer_Draw()
 
 const DirectX::XMFLOAT3& GamePlayer_GetPosition()
 {
-	return g_Position;
+    return g_Position;
 }
 
 const DirectX::XMFLOAT3& GamePlayer_GetFrontVector()
@@ -281,7 +283,7 @@ bool HitMap(const XMFLOAT3& p)
 
 bool GamePlayer_TakeHit(const XMFLOAT3& from_position)
 {
-    if (g_InvincibleTimer > 0.0f) { return false; }   
+    if (g_InvincibleTimer > 0.0f) { return false; }
 
     // push away from the enemy, on the ground plane
     XMVECTOR away = XMLoadFloat3(&g_Position) - XMLoadFloat3(&from_position);
@@ -290,7 +292,7 @@ bool GamePlayer_TakeHit(const XMFLOAT3& from_position)
     away = XMVector3Normalize(away);
 
     XMVECTOR vel = away * PLAYER_KNOCKBACK_SPEED;
-    vel = XMVectorSetY(vel, 10.0f); 
+    vel = XMVectorSetY(vel, 10.0f);
     XMStoreFloat3(&g_Velocity, vel);
     g_IsGrounded = false;
 

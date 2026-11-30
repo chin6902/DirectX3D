@@ -49,7 +49,6 @@ static const ShaderInfo SHADER_TABLE[] =
 	{ "assets/shaders/shader_vertex_2d.cso",          "assets/shaders/shader_pixel_2d.cso",          LAYOUT_POS_UV, ARRAYSIZE(LAYOUT_POS_UV) }, // kShader_2D
 };
 
-// Compile error for when add an enum entry and forget the table row
 static_assert(ARRAYSIZE(SHADER_TABLE) == kShader_Max, "SHADER_TABLE must have one row per ShaderKind");
 
 static VertexShader g_VertexShaders[kShader_Max];

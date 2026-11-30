@@ -7,6 +7,7 @@ LastUpdate : 2026/11/10
 
 ============================================================================*/
 #include <DirectXMath.h>
+#include "debug_mode.h"
 #include <cstring>
 
 #include "collision3d_debug.h"
@@ -24,26 +25,26 @@ static unsigned int g_LineCount{ 0 };
 
 void Collision3D_Debug_Initialize()
 {
-	D3D11_BUFFER_DESC bd{
-			.ByteWidth = sizeof(XMFLOAT3) * LINE_COUNT_MAX * 2,
-			.Usage = D3D11_USAGE_DYNAMIC,
-			.BindFlags = D3D11_BIND_VERTEX_BUFFER,
-			.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE
-	};
+    D3D11_BUFFER_DESC bd{
+            .ByteWidth = sizeof(XMFLOAT3) * LINE_COUNT_MAX * 2,
+            .Usage = D3D11_USAGE_DYNAMIC,
+            .BindFlags = D3D11_BIND_VERTEX_BUFFER,
+            .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE
+    };
 
-	Direct3D_GetDevice()->CreateBuffer(&bd, nullptr, &g_pVertexBuffer);
+    Direct3D_GetDevice()->CreateBuffer(&bd, nullptr, &g_pVertexBuffer);
 
-	g_LineCount = 0;
+    g_LineCount = 0;
 }
 
 void Collision3D_Debug_Finalize()
 {
-	SAFE_RELEASE(g_pVertexBuffer);
+    SAFE_RELEASE(g_pVertexBuffer);
 }
 
 static void AddLine(const XMFLOAT3& a, const XMFLOAT3& b)
 {
-    if (g_LineCount >= LINE_COUNT_MAX) { return; }   // buffer full: drop instead of writing past the end
+    if (g_LineCount >= LINE_COUNT_MAX) { return; }   
 
     XMFLOAT3* v = &g_LineBuffer[g_LineCount * 2];
     v[0] = a;
@@ -53,6 +54,8 @@ static void AddLine(const XMFLOAT3& a, const XMFLOAT3& b)
 
 void Collision3D_Debug_Add(const CollisionAABB& aabb)
 {
+    if (!DebugMode_IsActive()) { return; }   
+
     const XMFLOAT3& c = aabb.GetCenter();
     const float hx = aabb.GetHalfWidth();
     const float hy = aabb.GetHalfHeight();
@@ -89,19 +92,18 @@ void Collision3D_Debug_Draw()
 
     if (g_LineCount == 0) { return; }
 
-    // copy this frame's lines into the GPU buffer
     D3D11_MAPPED_SUBRESOURCE msr{};
     Direct3D_GetDeviceContext()->Map(g_pVertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &msr);
     memcpy(msr.pData, g_LineBuffer, sizeof(XMFLOAT3) * g_LineCount * 2);
     Direct3D_GetDeviceContext()->Unmap(g_pVertexBuffer, 0);
 
-	UINT stride = sizeof(XMFLOAT3);
-	UINT offset = 0;
-	Direct3D_GetDeviceContext()->IASetVertexBuffers(0, 1, &g_pVertexBuffer, &stride, &offset);
+    UINT stride = sizeof(XMFLOAT3);
+    UINT offset = 0;
+    Direct3D_GetDeviceContext()->IASetVertexBuffers(0, 1, &g_pVertexBuffer, &stride, &offset);
 
-	Direct3D_GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+    Direct3D_GetDeviceContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
 
-	Direct3D_GetDeviceContext()->Draw(g_LineCount * 2, 0);
+    Direct3D_GetDeviceContext()->Draw(g_LineCount * 2, 0);
 
-	g_LineCount = 0;
+    g_LineCount = 0;
 }

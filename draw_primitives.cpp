@@ -12,7 +12,6 @@ LastUpdate : 2026/08/15
 #include "draw_primitives.h"
 #include "texture.h"
 #include "sprite.h"
-#include "camera.h"
 #include "debug_ostream.h"
 
 using namespace DirectX;
@@ -44,8 +43,8 @@ void DrawPrim_Rect(const Vector2& center, float width, float height, float angle
 
 	Sprite_Draw(
 		g_white_texture_id,
-		Camera_WorldToScreenX(center.x - width * 0.5f),
-		Camera_WorldToScreenY(center.y - height * 0.5f),
+		center.x - width * 0.5f,    
+		center.y - height * 0.5f,
 		width, height,
 		p);
 }

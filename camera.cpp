@@ -2,70 +2,43 @@
 Contents   :  [camera.cpp]
 
 Author     : Chin Qing You
-LastUpdate : 2026/07/21
+LastUpdate : 2026/11/30
 -----------------------------------------------------------------------------
 
 ============================================================================*/
-#include <cmath>
-#include <algorithm>
-
 #include "camera.h"
 #include "config.h"
-#include "vector2.h"
 
-static Vector2 g_Camera;
-static constexpr float CAMERA_LERP_SPEED = 8.0f;
+using namespace DirectX;
 
-static float g_CameraX = 0.0f;
-static float g_CameraY = 0.0f;
-
-static float g_ShakeStrength = 0.0f;
-static float g_ShakeTimer = 0.0f;
-static float g_ShakeMax = 0.0f;
-
-void Camera_Initialize()
+void Camera::LookTo(const XMFLOAT3& position, const XMFLOAT3& front, const XMFLOAT3& up)
 {
+	// rebuild the three directions so they are always at right angles to each other
+	const XMVECTOR f = XMVector3Normalize(XMLoadFloat3(&front));
+	const XMVECTOR u0 = XMLoadFloat3(&up);
+	const XMVECTOR r = XMVector3Normalize(XMVector3Cross(u0, f));   
+	const XMVECTOR u = XMVector3Cross(f, r);                        
+
+	m_Position = position;
+	XMStoreFloat3(&m_Front, f);
+	XMStoreFloat3(&m_Right, r);
+	XMStoreFloat3(&m_Up, u);
+
+	XMStoreFloat4x4(&m_View, XMMatrixLookToLH(XMLoadFloat3(&m_Position), f, u));
+	UpdateProjection();   
 }
 
-void Camera_Update(float delta_time)
+void Camera::LookAt(const XMFLOAT3& position, const XMFLOAT3& target)
 {
+	XMFLOAT3 front;
+	XMStoreFloat3(&front, XMLoadFloat3(&target) - XMLoadFloat3(&position));
+
+	LookTo(position, front, { 0.0f, 1.0f, 0.0f });
 }
 
-void Camera_Shake(float strength, float duration)
+void Camera::UpdateProjection()
 {
-	if (strength <= g_ShakeStrength && g_ShakeTimer > 0.0f) { return; }
+	const float aspect = static_cast<float>(SCREEN_WIDTH) / static_cast<float>(SCREEN_HEIGHT);
 
-	g_ShakeStrength = strength;
-	g_ShakeTimer = duration;
-	g_ShakeMax = duration;
-}
-
-float Camera_GetX()
-{
-	return g_Camera.x;
-}
-
-float Camera_GetY()
-{
-	return g_Camera.y;
-}
-
-float Camera_WorldToScreenX(float world_x)
-{
-	return world_x - g_Camera.x;
-}
-
-float Camera_WorldToScreenY(float world_y)
-{
-	return world_y - g_Camera.y;
-}
-
-float Camera_ScreenToWorldX(float screen_x)
-{ 
-	return screen_x + g_Camera.x; 
-}
-
-float Camera_ScreenToWorldY(float screen_y)
-{
-	return screen_y + g_Camera.y; 
+	XMStoreFloat4x4(&m_Projection, XMMatrixPerspectiveFovLH(XMConvertToRadians(m_Fov), aspect, m_Near, m_Far));
 }

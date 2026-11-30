@@ -7,6 +7,7 @@ LastUpdate : 2026/09/21
 
 ============================================================================*/
 #include "debug_ui.h"
+#include "debug_mode.h"
 
 #ifdef _DEBUG
 
@@ -116,9 +117,11 @@ void DebugUI_Begin()
 
 void DebugUI_Draw()
 {
-	Game_DrawDebugUI();
 	FoodUI_Draw();
-	CameraFree_DrawDebugUI();
+
+	if (!DebugMode_IsActive()) { return; }
+	Game_DrawDebugUI();
+	FreeCamera_Get().DrawDebugUI();
 	GameObject_DrawDebugUI();
 }
 

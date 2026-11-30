@@ -33,6 +33,8 @@ LastUpdate : 2026/06/24
 #include "mesh_field.h"
 #include "camera_free.h"
 #include "player_camera.h"
+#include "camera_manager.h"
+#include "debug_mode.h"
 #include "game_object.h"
 #include "game_map.h"
 #include "cube.h"
@@ -93,8 +95,8 @@ void Game_Initialize()
 
 	GamePlayer_Initialize({ 0.0f, 0.0f, 0.0f }, 0.0f);
 
-	CameraFree_Initialize({ 0.0f, 3.0f, -5.0f }, XMConvertToRadians(30.0f), XMConvertToRadians(0.0f));
-	PlayerCamera_Initialize(GamePlayer_GetPosition(), 9.0f, XMConvertToRadians(25.0f), 0.0f);
+	PlayerCamera_Get().Initialize(GamePlayer_GetPosition(), 9.0f, XMConvertToRadians(25.0f), 0.0f);
+	CameraManager_SetActive(&PlayerCamera_Get());
 	Cube_Initialize();
 	GameMap_Initialize();
 	GameObject_Initialize();
@@ -145,8 +147,7 @@ void Game_Finalize()
 	MeshField_Finalize();
 	GameMap_Finalize();
 	Cube_Finalize();
-	CameraFree_Finalize();
-	PlayerCamera_Finalize();
+	CameraManager_SetActive(nullptr);
 	GamePlayer_Finalize();
 
 	Texture_Release(g_TextureID_Ground);
@@ -194,10 +195,7 @@ void Game_Update(float delta_time)
 		else if (g_GameState == STATE_PAUSE) { g_GameState = STATE_PLAYING; }
 	}
 
-	CameraFree_Update(delta_time);
-
-#ifdef _DEBUG
-#endif
+	DebugMode_Update();   // F1: debug view, F2: free camera (only in debug view)
 
 	switch (g_GameState)
 	{
@@ -210,29 +208,30 @@ void Game_Update(float delta_time)
 		// --- Game Update ---
 		GameMap_Update(delta_time);
 		GamePlayerBullet_Update(delta_time);
-		
+
 		// --- Player Update ---
-		if (!InputKeyboard_IsPress(KK_LEFTSHIFT))
-		{ 
+		// the free camera uses the same keys, so the player stands still while it is active
+		if (!DebugMode_IsFreeCamera())
+		{
 			GamePlayer_Update(delta_time);
 		}
 
 		// --- Enemy Update ---
 		EnemyManager_Update(delta_time);
 
-		if (InputKeyboard_IsPress(KK_Q))
+		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_Q))
 		{
-			PlayerCamera_Orbit(-XM_PI * delta_time);
+			PlayerCamera_Get().Orbit(-XM_PI * delta_time);
 		}
-		if (InputKeyboard_IsPress(KK_E))
+		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_E))
 		{
-			PlayerCamera_Orbit(XM_PI * delta_time);
+			PlayerCamera_Get().Orbit(XM_PI * delta_time);
 		}
-		if (InputKeyboard_IsTrigger(KK_H))
+		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
 		{
 			XMVECTOR front = XMLoadFloat3(&GamePlayer_GetFrontVector());
 			XMVECTOR spawn = XMLoadFloat3(&GamePlayer_GetAABB().GetCenter());
-			spawn += front * 0.8f;   
+			spawn += front * 0.8f;
 
 			XMFLOAT3 spawnPos, dir;
 			XMStoreFloat3(&spawnPos, spawn);
@@ -241,16 +240,11 @@ void Game_Update(float delta_time)
 			GamePlayerBullet_Fire(spawnPos, dir);
 		}
 
-		PlayerCamera_SetTargetPosition(GamePlayer_GetPosition());
-		PlayerCamera_Update(delta_time);
-
-		ShaderConstant_Get3D().SetViewMatrix(PlayerCamera_GetViewMatrix());
-		ShaderConstant_Get3D().SetProjectionMatrix(PlayerCamera_GetProjectionMatrix());
-
-		Billboard_SetViewMatrix(PlayerCamera_GetViewMatrix());
+		PlayerCamera_Get().SetTargetPosition(GamePlayer_GetPosition());
+		PlayerCamera_Get().Update(delta_time);
 
 		// --- collision check ---
-		Collision_BulletsVsEnemies();    
+		Collision_BulletsVsEnemies();
 		Collision_BulletsVsObjects();
 		Collision_BulletsVsMapObject();
 		Collision_PlayerVsEnemies();
@@ -278,6 +272,13 @@ void Game_Update(float delta_time)
 		UpdateEndHold(delta_time);
 		break;
 	}
+
+	// cameras: outside the switch, so the free camera still works while paused
+	if (DebugMode_IsFreeCamera())
+	{
+		FreeCamera_Get().Update(delta_time);
+	}
+	CameraManager_Apply();   // active camera -> shaders + billboards
 
 	if (g_IsChangeScene && Fade_IsFinished())
 	{

@@ -273,6 +273,12 @@
     <ClInclude Include="enemy_slime.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="debug_mode.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="camera_manager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -492,6 +498,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="enemy_manager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="debug_mode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="camera_manager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

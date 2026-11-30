@@ -2,26 +2,36 @@
 Contents   :  [player_camera.h]
               
 Author     : Chin Qing You
-LastUpdate : 2026/10/27
+LastUpdate : 2026/11/30
 -----------------------------------------------------------------------------
 
 ============================================================================*/
 #ifndef PLAYER_CAMERA_H
 #define PLAYER_CAMERA_H
 
-#include <DirectXMath.h>
+#include "camera.h"
 
-void PlayerCamera_Initialize(const DirectX::XMFLOAT3& target_position, float length, float angle_x, float angle_y);
-void PlayerCamera_Finalize();
-void PlayerCamera_Update(float delta_time);
+class PlayerCamera : public Camera
+{
+public:
+	void Initialize(const DirectX::XMFLOAT3& target, float length, float angle_x, float angle_y);
+	void Update(float delta_time) override;
 
-void PlayerCamera_SetTargetPosition(const DirectX::XMFLOAT3& target_position);
-void PlayerCamera_Orbit(float rotation_angle);
+	void SetTargetPosition(const DirectX::XMFLOAT3& target) { m_Target = target; }
+	void Orbit(float rotation_angle) { m_AngleY += rotation_angle; }
 
-DirectX::XMMATRIX PlayerCamera_GetViewMatrix();
-DirectX::XMMATRIX PlayerCamera_GetProjectionMatrix();
+	// Flat (y = 0) directions for player movement: W/S/A/D relative to the camera
+	DirectX::XMFLOAT3 GetGroundFront() const;
+	DirectX::XMFLOAT3 GetGroundRight() const;
 
-DirectX::XMVECTOR PlayerCamera_GetFrontVector();
-DirectX::XMVECTOR PlayerCamera_GetRightVector();
+private:
+	DirectX::XMFLOAT3 m_Target{};
+	float m_Length{ 9.0f };    // distance from the target
+	float m_AngleX{ 0.0f };    // looking down
+	float m_AngleY{ 0.0f };    // orbit around the target
+};
+
+PlayerCamera& PlayerCamera_Get();
 
 #endif
+

@@ -163,11 +163,13 @@
     <ClInclude Include="billboard.h" />
     <ClInclude Include="camera.h" />
     <ClInclude Include="camera_free.h" />
+    <ClInclude Include="camera_manager.h" />
     <ClInclude Include="collision.h" />
     <ClInclude Include="collision3d_debug.h" />
     <ClInclude Include="collision_debug.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="cube.h" />
+    <ClInclude Include="debug_mode.h" />
     <ClInclude Include="debug_ostream.h" />
     <ClInclude Include="debug_text.h" />
     <ClInclude Include="debug_ui.h" />
@@ -247,10 +249,12 @@
     <ClCompile Include="billboard.cpp" />
     <ClCompile Include="camera.cpp" />
     <ClCompile Include="camera_free.cpp" />
+    <ClCompile Include="camera_manager.cpp" />
     <ClCompile Include="collision.cpp" />
     <ClCompile Include="collision3d_debug.cpp" />
     <ClCompile Include="collision_debug.cpp" />
     <ClCompile Include="cube.cpp" />
+    <ClCompile Include="debug_mode.cpp" />
     <ClCompile Include="debug_text.cpp" />
     <ClCompile Include="debug_ui.cpp" />
     <ClCompile Include="direct3d.cpp" />

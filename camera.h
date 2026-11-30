@@ -2,27 +2,51 @@
 Contents   :  [camera.h]
 
 Author     : Chin Qing You
-LastUpdate : 2026/07/21
+LastUpdate : 2026/11/30
 -----------------------------------------------------------------------------
 World-space camera. Follows the player; converts world coords to screen.
 ============================================================================*/
 #ifndef CAMERA_H
 #define CAMERA_H
 
-void Camera_Initialize();
-void Camera_Update(float delta_time);
+#include <DirectXMath.h>
 
-// Top-left of the visible world region
-float Camera_GetX();
-float Camera_GetY();
+class Camera
+{
+public:
+	virtual ~Camera() = default;
 
-// world -> screen conversion 
-float Camera_WorldToScreenX(float world_x);
-float Camera_WorldToScreenY(float world_y);
+	// each camera moves in its own way
+	virtual void Update(float delta_time) = 0;
 
-float Camera_ScreenToWorldX(float screen_x);
-float Camera_ScreenToWorldY(float screen_y);
+	DirectX::XMMATRIX GetViewMatrix() const { return DirectX::XMLoadFloat4x4(&m_View); }
+	DirectX::XMMATRIX GetProjectionMatrix() const { return DirectX::XMLoadFloat4x4(&m_Projection); }
 
-void Camera_Shake(float strength, float duration);
+	const DirectX::XMFLOAT3& GetPosition() const { return m_Position; }
+	const DirectX::XMFLOAT3& GetFront() const { return m_Front; }
+	const DirectX::XMFLOAT3& GetRight() const { return m_Right; }
+	const DirectX::XMFLOAT3& GetUp() const { return m_Up; }
+
+	float GetFov() const { return m_Fov; }
+	void  SetFov(float fov_degrees) { m_Fov = fov_degrees; }
+
+protected:
+	void LookTo(const DirectX::XMFLOAT3& position, const DirectX::XMFLOAT3& front, const DirectX::XMFLOAT3& up);
+	void LookAt(const DirectX::XMFLOAT3& position, const DirectX::XMFLOAT3& target);   // world up (0,1,0)
+	void UpdateProjection();
+
+	DirectX::XMFLOAT3 m_Position{ 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 m_Front{ 0.0f, 0.0f, 1.0f };
+	DirectX::XMFLOAT3 m_Right{ 1.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 m_Up{ 0.0f, 1.0f, 0.0f };
+
+	float m_Fov{ 60.0f };     
+	float m_Near{ 0.01f };
+	float m_Far{ 1000.0f };
+
+private:
+	DirectX::XMFLOAT4X4 m_View{};
+	DirectX::XMFLOAT4X4 m_Projection{};
+};
 
 #endif
