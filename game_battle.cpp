@@ -55,7 +55,7 @@ static int FindFreeSlot()
 
 static void TakeNewDishes()
 {
-	for (int i = FoodSystem_GetPendingCount() - 1; i >= 0; i--)
+	for (int i = FoodSystem_GetResultCount() - 1; i >= 0; i--)
 	{
 		const FoodResult& r = FoodSystem_GetResult(i);
 		if (r.id <= g_LastResultId)

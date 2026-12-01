@@ -112,7 +112,6 @@ void DebugUI_Begin()
 
 void DebugUI_Draw()
 {
-	Game_DrawDebugUI();
 	FoodUI_Draw();
 	BattleUI_Draw();
 

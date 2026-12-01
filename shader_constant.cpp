@@ -46,9 +46,9 @@ void ShaderConstant::Initialize()
 	buffer_desc.ByteWidth = sizeof(XMFLOAT4);             // 16 bytes
 	Direct3D_GetDevice()->CreateBuffer(&buffer_desc, nullptr, &m_pPSConstantBuffer[0]);
 
-	// PS b2 : camera front vector
+	// PS b2 : rim
 	buffer_desc.ByteWidth = sizeof(XMFLOAT4);             // 16 bytes
-	Direct3D_GetDevice()->CreateBuffer(&buffer_desc, nullptr, &m_pPSConstantBuffer[2]);
+	Direct3D_GetDevice()->CreateBuffer(&buffer_desc, nullptr, &m_pPSConstantBuffer[1]);
 
 	// safe defaults (all buffers exist now)
 	SetUVMatrix(XMMatrixIdentity());
@@ -114,9 +114,23 @@ void ShaderConstant::SetUVMatrix(const DirectX::XMMATRIX& matrix) const
 	Direct3D_GetDeviceContext()->UpdateSubresource(m_pVSConstantBuffer[3], 0, nullptr, &transpose, 0, 0);
 }
 
-void ShaderConstant::SetCameraFrontVector(const DirectX::XMFLOAT4& front) const
+void ShaderConstant::SetCameraFront(const DirectX::XMFLOAT3& front)
 {
-	Direct3D_GetDeviceContext()->UpdateSubresource(m_pPSConstantBuffer[2], 0, nullptr, &front, 0, 0);
+	m_Rim.x = front.x;
+	m_Rim.y = front.y;
+	m_Rim.z = front.z;
+	UploadRim();
+}
+
+void ShaderConstant::SetRimStrength(float strength)
+{
+	m_Rim.w = strength;
+	UploadRim();
+}
+
+void ShaderConstant::UploadRim() const
+{
+	Direct3D_GetDeviceContext()->UpdateSubresource(m_pPSConstantBuffer[1], 0, nullptr, &m_Rim, 0, 0);
 }
 
 void ShaderConstant::Bind() const
@@ -124,7 +138,7 @@ void ShaderConstant::Bind() const
 	// 定数バッファを描画パイプラインに設定
 	Direct3D_GetDeviceContext()->VSSetConstantBuffers(0, VS_CONSTANT_BUFFER_COUNT, m_pVSConstantBuffer);
 
-	Direct3D_GetDeviceContext()->PSSetConstantBuffers(1, 1, &m_pPSConstantBuffer[0]);
+	Direct3D_GetDeviceContext()->PSSetConstantBuffers(1, PS_CONSTANT_BUFFER_COUNT, m_pPSConstantBuffer);
 }
 
 static ShaderConstant g_ShaderConstant3D;

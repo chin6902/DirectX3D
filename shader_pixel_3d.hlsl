@@ -13,10 +13,11 @@ cbuffer ColorBuffer : register(b1)
     float4 color;
 }
 
-cbuffer CameraVectorBuffer : register(b2)
+cbuffer RimBuffer : register(b2)
 {
-    float4 camera_frontW;
-}
+    float3 camera_frontW; 
+    float rim_strength;
+};
 
 
 struct PS_IN
@@ -27,23 +28,27 @@ struct PS_IN
     float2 uv       : TEXCOORD0;
 };
 
+static const float  RIM_POWER = 3.0f; 
+static const float3 RIM_COLOR = float3(1.0f, 1.0f, 1.0f);
+
 float4 main(PS_IN input) : SV_TARGET
 {
-    // Calculate directional light
-    float L = (dot(normalize(input.normalW), -light_directionW) + 1.0f) * 0.5f;
-    //float3 light_color = diffuse_color.rgb * max(dot(normalize(input.normalW.xyz), -light_directionW.xyz), 0.0f);
+    float3 N = normalize(input.normalW.xyz);
+
+    // half-Lambert: the dark side is 0.5 instead of black
+    float L = (dot(N, -light_directionW.xyz) + 1.0f) * 0.5f;
     float3 light_color = diffuse_color.rgb * L;
-    
-    float4 tex = major_texture.Sample(major_sampler, input.uv); 
+
+    float4 tex = major_texture.Sample(major_sampler, input.uv);
     float3 albedo = tex.rgb * color.rgb;
-    
-    float rim = 1.0f - max(dot(normalize(input.normalW).xyz, -camera_frontW.xyz), 0.0f); // change to only use xyz
 
     float3 diffuse = albedo * input.color.rgb * light_color;
     float3 ambient = albedo * ambient_color.rgb;
-    float  alpha = tex.a * input.color.a * color.a; // texture * vertex * constant
-    
-    float3 ri = float3(rim, rim, rim) * camera_frontW.w;
 
-    return float4(diffuse + ambient + ri, alpha);
+    // rim: bright where the surface turns away from the camera
+    float facing = saturate(dot(N, -camera_frontW));
+    float rim = pow(1.0f - facing, RIM_POWER) * rim_strength;
+
+    float alpha = tex.a * input.color.a * color.a; // texture * vertex * constant
+    return float4(diffuse + ambient + RIM_COLOR * rim, alpha);
 }

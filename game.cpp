@@ -72,6 +72,8 @@ static float g_EndTimer = 0.0f;
 static float g_RunTime = 0.0f;
 static int   g_BgmId = -1;
 
+static constexpr float RIM_STRENGTH = 0.6f;
+
 static int g_TextureID_Ground{ -1 };
 static int g_TextureID_Potion{ -1 };
 
@@ -313,8 +315,11 @@ void Game_Draw()
 	MeshField_Draw();
 	GameMap_Draw();
 	GameObject_Draw();
+
+	ShaderConstant_Get3D().SetRimStrength(RIM_STRENGTH);
 	EnemyManager_Draw();
 	GamePlayer_Draw();
+	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
 	// --- primitives (world-space lines) ---
 	ShaderManager_Bind(kShader_Primitive3D);
@@ -423,8 +428,10 @@ void Collision_PlayerVsEnemies()
 
 		if (player.IsOverlap(enemy->GetAABB()))
 		{
-			GamePlayer_TakeHit(enemy->GetPosition());
-			Battle_DamagePlayer(1.0f); 
+			if (GamePlayer_TakeHit(enemy->GetPosition()))
+			{
+				Battle_DamagePlayer(1.0f);	
+			}
 			break;   
 		}
 	}

@@ -27,7 +27,8 @@ public:
 	void SetProjectionMatrix(const DirectX::XMMATRIX& matrix) const;
 	void SetColor(const DirectX::XMFLOAT4& color) const;
 	void SetUVMatrix(const DirectX::XMMATRIX& matrix) const;
-	void SetCameraFrontVector(const DirectX::XMFLOAT4& front) const;
+	void SetCameraFront(const DirectX::XMFLOAT3& front);
+	void SetRimStrength(float strength);
 
 	void Bind() const;
 
@@ -38,13 +39,16 @@ private:
 	// 3 -> uv matrix
 	static constexpr unsigned int VS_CONSTANT_BUFFER_COUNT = 4;
 
-	// 0 -> light
-	// 1 -> color
-	// 2 -> camera vector
-	static constexpr unsigned int PS_CONSTANT_BUFFER_COUNT = 3;
+	// PS b0 is the light
+	// 0 -> color  (b1)
+	// 1 -> rim    (b2): camera front + rim strength
+	static constexpr unsigned int PS_CONSTANT_BUFFER_COUNT = 2;
 
 	ID3D11Buffer* m_pVSConstantBuffer[VS_CONSTANT_BUFFER_COUNT]{};
 	ID3D11Buffer* m_pPSConstantBuffer[PS_CONSTANT_BUFFER_COUNT]{};
+
+	DirectX::XMFLOAT4 m_Rim{ 0.0f, 0.0f, 1.0f, 1.0f };	// x,y,z = camera front, w = rim strength
+	void UploadRim() const;
 };
 
 ShaderConstant& ShaderConstant_Get3D();

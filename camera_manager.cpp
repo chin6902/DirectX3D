@@ -29,6 +29,7 @@ void CameraManager_Apply()
 
 	ShaderConstant_Get3D().SetViewMatrix(g_pActive->GetViewMatrix());
 	ShaderConstant_Get3D().SetProjectionMatrix(g_pActive->GetProjectionMatrix());
+	ShaderConstant_Get3D().SetCameraFront(g_pActive->GetFront());
 
 	// billboards always face the camera you are looking through
 	Billboard_SetViewMatrix(g_pActive->GetViewMatrix());
