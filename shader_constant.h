@@ -25,8 +25,9 @@ public:
 	void SetWorldMatrix(const DirectX::XMMATRIX& matrix) const;
 	void SetViewMatrix(const DirectX::XMMATRIX& matrix) const;
 	void SetProjectionMatrix(const DirectX::XMMATRIX& matrix) const;
-	void SetColor(const DirectX::XMFLOAT4& color);
+	void SetColor(const DirectX::XMFLOAT4& color) const;
 	void SetUVMatrix(const DirectX::XMMATRIX& matrix) const;
+	void SetCameraFrontVector(const DirectX::XMFLOAT4& front) const;
 
 	void Bind() const;
 
@@ -39,11 +40,11 @@ private:
 
 	// 0 -> light
 	// 1 -> color
-	static constexpr unsigned int PS_CONSTANT_BUFFER_COUNT = 1;
+	// 2 -> camera vector
+	static constexpr unsigned int PS_CONSTANT_BUFFER_COUNT = 3;
 
 	ID3D11Buffer* m_pVSConstantBuffer[VS_CONSTANT_BUFFER_COUNT]{};
 	ID3D11Buffer* m_pPSConstantBuffer[PS_CONSTANT_BUFFER_COUNT]{};
-
 };
 
 ShaderConstant& ShaderConstant_Get3D();

@@ -57,7 +57,7 @@ void GameMap_Update(float delta_time)
 {
 	for (MapObject* p : g_MapObjects)
 	{
-		if (!p) break;
+		if (!p) continue;
 		p->Update(delta_time);
 	}
 }
@@ -66,7 +66,7 @@ void GameMap_Draw()
 {
 	for (const MapObject* p : g_MapObjects)
 	{
-		if (!p) break;
+		if (!p) continue;
 		p->Draw();
 	}
 }

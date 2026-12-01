@@ -20,19 +20,14 @@ LastUpdate : 2026/09/21
 #include "camera_free.h"
 #include "game_object.h"
 
-#include <filesystem>		// FOOD: to check that a font file exists
+#include <filesystem>		
 #include "food_ui.h"	
+#include "battle_ui.h"
 
-// Declared inside #if 0 in imgui_impl_win32.h, so declare it ourselves
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 static bool g_Initialized = false;
 
-// FOOD: ImGui's built-in font has English letters only, so Japanese food
-// names would show as "?". Load a Japanese font, then merge a Chinese one
-// into it for the characters the Japanese font lacks.
-// This ImGui version loads each character the first time it is drawn,
-// so no character list is needed.
 static void LoadFonts()
 {
 	const char* japanese = "C:\\Windows\\Fonts\\meiryo.ttc";	// Meiryo
@@ -117,7 +112,9 @@ void DebugUI_Begin()
 
 void DebugUI_Draw()
 {
+	Game_DrawDebugUI();
 	FoodUI_Draw();
+	BattleUI_Draw();
 
 	if (!DebugMode_IsActive()) { return; }
 	Game_DrawDebugUI();

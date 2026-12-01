@@ -26,13 +26,14 @@ bool Battle_Serve(const int slots[], int count);
 bool Battle_IsWon();		// boss HP 0
 bool Battle_IsLost();		// player HP 0
 
-const Order& Battle_GetOrder();
-int   Battle_GetOrderNumber();		
-float Battle_GetOrderTimeLeft();		
-const Health& Battle_GetBossHealth();
-const Health& Battle_GetPlayerHealth();
-bool  Battle_IsSlotUsed(int slot);
+const Order&	Battle_GetOrder();
+int				Battle_GetOrderNumber();		
+float			Battle_GetOrderTimeLeft();		
+const Health&	Battle_GetBossHealth();
+const Health&	Battle_GetPlayerHealth();
+bool			Battle_IsSlotUsed(int slot);
 const FoodData& Battle_GetSlot(int slot);		
-const char* Battle_GetMessage();			
+const char*		Battle_GetMessage();		
+void			Battle_DamagePlayer(float damage);
 
-#endif // GAME_BATTLE_H
+#endif 

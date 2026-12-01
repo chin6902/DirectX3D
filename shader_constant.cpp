@@ -46,6 +46,10 @@ void ShaderConstant::Initialize()
 	buffer_desc.ByteWidth = sizeof(XMFLOAT4);             // 16 bytes
 	Direct3D_GetDevice()->CreateBuffer(&buffer_desc, nullptr, &m_pPSConstantBuffer[0]);
 
+	// PS b2 : camera front vector
+	buffer_desc.ByteWidth = sizeof(XMFLOAT4);             // 16 bytes
+	Direct3D_GetDevice()->CreateBuffer(&buffer_desc, nullptr, &m_pPSConstantBuffer[2]);
+
 	// safe defaults (all buffers exist now)
 	SetUVMatrix(XMMatrixIdentity());
 	SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
@@ -92,7 +96,7 @@ void ShaderConstant::SetProjectionMatrix(const DirectX::XMMATRIX & matrix) const
 	Direct3D_GetDeviceContext()->UpdateSubresource(m_pVSConstantBuffer[2], 0, nullptr, &transpose, 0, 0);
 }
 
-void ShaderConstant::SetColor(const DirectX::XMFLOAT4 & color)
+void ShaderConstant::SetColor(const DirectX::XMFLOAT4 & color) const 
 {
 	// 定数バッファに色をセット
 	Direct3D_GetDeviceContext()->UpdateSubresource(m_pPSConstantBuffer[0], 0, nullptr, &color, 0, 0);
@@ -108,6 +112,11 @@ void ShaderConstant::SetUVMatrix(const DirectX::XMMATRIX& matrix) const
 
 	// 定数バッファに行列をセット
 	Direct3D_GetDeviceContext()->UpdateSubresource(m_pVSConstantBuffer[3], 0, nullptr, &transpose, 0, 0);
+}
+
+void ShaderConstant::SetCameraFrontVector(const DirectX::XMFLOAT4& front) const
+{
+	Direct3D_GetDeviceContext()->UpdateSubresource(m_pPSConstantBuffer[2], 0, nullptr, &front, 0, 0);
 }
 
 void ShaderConstant::Bind() const

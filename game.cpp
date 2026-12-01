@@ -43,6 +43,8 @@ LastUpdate : 2026/06/24
 
 #include "game_player.h"
 #include "food_ui.h"	
+#include "game_battle.h"
+#include "battle_ui.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
@@ -72,7 +74,6 @@ static int   g_BgmId = -1;
 
 static int g_TextureID_Ground{ -1 };
 static int g_TextureID_Potion{ -1 };
-bool player_hit = false;
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();
@@ -118,6 +119,8 @@ void Game_Initialize()
 	// --- UI ---
 	MouseUI_Initialize();
 	FoodUI_SetVisible(true);
+	Battle_Initialize();
+	BattleUI_SetVisible(true);
 
 #ifdef _DEBUG
 	//Collision_Debug_Initialize();
@@ -134,6 +137,8 @@ void Game_Finalize()
 	//Collision_Debug_Finalize();
 #endif
 	// ---UI ---
+	BattleUI_SetVisible(false);
+	Battle_Finalize();
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
@@ -164,12 +169,12 @@ static void EnterEndState(bool cleared)
 	g_EndTimer = cleared ? END_HOLD_CLEAR : END_HOLD_GAMEOVER;
 
 	GameAudio_StopMusic();
-
+	Result_SetOutcome(cleared, 1, g_RunTime);
 }
 
 static bool IsRunCleared()
 {
-	return false;
+	return Battle_IsWon();
 }
 
 static void UpdateEndHold(float delta_time)
@@ -208,6 +213,16 @@ void Game_Update(float delta_time)
 		// --- Game Update ---
 		GameMap_Update(delta_time);
 		GamePlayerBullet_Update(delta_time);
+		Battle_Update(delta_time);
+
+		if (IsRunCleared())
+		{
+			EnterEndState(true);
+		}
+		else if (Battle_IsLost())
+		{
+			EnterEndState(false);
+		}
 
 		// --- Player Update ---
 		// the free camera uses the same keys, so the player stands still while it is active
@@ -273,7 +288,6 @@ void Game_Update(float delta_time)
 		break;
 	}
 
-	// cameras: outside the switch, so the free camera still works while paused
 	if (DebugMode_IsFreeCamera())
 	{
 		FreeCamera_Get().Update(delta_time);
@@ -409,10 +423,8 @@ void Collision_PlayerVsEnemies()
 
 		if (player.IsOverlap(enemy->GetAABB()))
 		{
-			if (GamePlayer_TakeHit(enemy->GetPosition()))
-			{
-				player_hit = true;   
-			}
+			GamePlayer_TakeHit(enemy->GetPosition());
+			Battle_DamagePlayer(1.0f); 
 			break;   
 		}
 	}

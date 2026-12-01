@@ -246,6 +246,7 @@
   <ItemGroup>
     <ClCompile Include="application.cpp" />
     <ClCompile Include="Audio.cpp" />
+    <ClCompile Include="battle_ui.cpp" />
     <ClCompile Include="billboard.cpp" />
     <ClCompile Include="camera.cpp" />
     <ClCompile Include="camera_free.cpp" />
@@ -282,6 +283,7 @@
     <ClCompile Include="food_ui.cpp" />
     <ClCompile Include="game.cpp" />
     <ClCompile Include="game_audio.cpp" />
+    <ClCompile Include="game_battle.cpp" />
     <ClCompile Include="game_enemy.cpp" />
     <ClCompile Include="game_explosion.cpp" />
     <ClCompile Include="game_map.cpp" />

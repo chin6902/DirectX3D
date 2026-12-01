@@ -13,6 +13,12 @@ cbuffer ColorBuffer : register(b1)
     float4 color;
 }
 
+cbuffer CameraVectorBuffer : register(b2)
+{
+    float4 camera_frontW;
+}
+
+
 struct PS_IN
 {
     float4 position : SV_POSITION;
@@ -24,15 +30,20 @@ struct PS_IN
 float4 main(PS_IN input) : SV_TARGET
 {
     // Calculate directional light
-    //float L = (dot(normalize(input.normalW), -light_directionW) + 1.0f) * 0.5f;
-    float3 light_color = diffuse_color.rgb * max(dot(normalize(input.normalW.xyz), -light_directionW.xyz), 0.0f);
+    float L = (dot(normalize(input.normalW), -light_directionW) + 1.0f) * 0.5f;
+    //float3 light_color = diffuse_color.rgb * max(dot(normalize(input.normalW.xyz), -light_directionW.xyz), 0.0f);
+    float3 light_color = diffuse_color.rgb * L;
     
     float4 tex = major_texture.Sample(major_sampler, input.uv); 
     float3 albedo = tex.rgb * color.rgb;
+    
+    float rim = 1.0f - max(dot(normalize(input.normalW).xyz, -camera_frontW.xyz), 0.0f); // change to only use xyz
 
     float3 diffuse = albedo * input.color.rgb * light_color;
     float3 ambient = albedo * ambient_color.rgb;
-    float alpha = tex.a * input.color.a * color.a; // texture * vertex * constant
+    float  alpha = tex.a * input.color.a * color.a; // texture * vertex * constant
+    
+    float3 ri = float3(rim, rim, rim) * camera_frontW.w;
 
-    return float4(diffuse + ambient, alpha);
+    return float4(diffuse + ambient + ri, alpha);
 }

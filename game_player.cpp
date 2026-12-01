@@ -31,6 +31,7 @@ static float g_AccumulatedTime{};
 static const float GRAVITY_Y = -200.0f;
 static const float JUMP_HEIGHT = 2.0f;
 
+static bool g_PlayerHit = false;
 static float g_InvincibleTimer = 0.0f;
 static constexpr float PLAYER_INVINCIBLE_TIME = 1.0f;
 static constexpr float PLAYER_KNOCKBACK_SPEED = 8.0f;
@@ -60,6 +61,7 @@ void GamePlayer_Initialize(const DirectX::XMFLOAT3& position, float angle_y)
     g_Velocity = { 0.0f, 0.0f, 0.0f };
     g_TargetDirection = { 1.0f, 0.0f, 0.0f };
     g_IsGrounded = true;
+	g_PlayerHit = false;
 
     g_Angle = angle_y;
 
