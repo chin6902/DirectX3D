@@ -1,6 +1,3 @@
-// Sends a list of foods to OpenAI, one by one, and prints one line each.
-// Needs api_key.txt (one line, the key) in the working directory.
-// Add your own words to the list to see how the AI rates them.
 #include <windows.h>
 #include <iostream>
 #include <fstream>
@@ -32,39 +29,59 @@ int main()
     }
     cout << "key loaded: " << apiKey.size() << " characters" << endl << endl;   // never print the key itself
 
-    // Each test word with the kind we EXPECT, so a wrong answer stands out.
-    // Careful: every line needs its comma. Two string literals with no comma
-    // between them are silently joined into one ("miso soup" "ramen" -> "miso soupramen").
-    struct Test { string word; string expect; string expectCuisine; };   // cuisine "" = not checked
+    // expectCuisine and expectCanonical: "" = not checked.
+    struct Test { string word; string expect; string expectCuisine; string expectCanonical; };
     vector<Test> tests =
     {
         // one or two dishes from each cuisine
-        { "ラーメン",                                    "dish", "japanese" },
-        { "カレーライス",                                "dish", "japanese" },   // from India, but the Japanese form
-        { "麻婆豆腐",                                    "dish", "chinese" },
-        { "四川火鍋",                                    "dish", "chinese" },
-        { "kimchi",                                     "dish", "korean" },
-        { "bibimbap",                                   "dish", "korean" },
-        { "tom yum",                                    "dish", "southeast_asian" },
-        { "nasi lemak",                                 "dish", "southeast_asian" },
-        { "pho",                                        "dish", "southeast_asian" },
-        { "vindaloo",                                   "dish", "indian" },
-        { "gulab jamun",                                "dish", "indian" },
-        { "pizza",                                      "dish", "italian" },
-        { "carbonara",                                  "dish", "italian" },
-        { "ratatouille",                                "dish", "french" },
-        { "hamburger",                                  "dish", "american" },
+        { "ラーメン",                                    "dish", "japanese", "ramen" },
+        { "カレーライス",                                "dish", "japanese", "" },   // from India, but the Japanese form
+        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu" },
+        { "四川火鍋",                                    "dish", "chinese", "" },
+        { "kimchi",                                     "dish", "korean", "kimchi" },
+        { "bibimbap",                                   "dish", "korean", "" },
+        { "tom yum",                                    "dish", "southeast_asian", "" },
+        { "nasi lemak",                                 "dish", "southeast_asian", "nasi lemak" },
+        { "pho",                                        "dish", "southeast_asian", "" },
+        { "vindaloo",                                   "dish", "indian", "" },
+        { "gulab jamun",                                "dish", "indian", "" },
+        { "pizza",                                      "dish", "italian", "pizza" },
+        { "carbonara",                                  "dish", "italian", "" },
+        { "ratatouille",                                "dish", "french", "" },
+        { "hamburger",                                  "dish", "american", "" },
         // no listed cuisine -> other
-        { "tacos",                                      "dish", "other" },
-        { "hummus",                                     "dish", "other" },
+        { "tacos",                                      "dish", "other", "" },
+        { "hummus",                                     "dish", "other", "" },
         // still a dish, cuisine not checked (could fairly be japanese or other)
-        { "shortcake",                                  "dish", "" },
-        // refusals
-        { "the spiciest ramen in the universe",         "extra_words", "" },
-        { "ramen and sushi",                            "multiple", "" },
-        { "chili",                                      "ingredient", "" },
-        { "coffee",                                     "drink", "" },
-        { "chair",                                      "not_food", "" },
+        { "shortcake",                                  "dish", "", "" },
+        // a taste word or another food inside an established name: still dish
+        { "hot and sour soup",                          "dish", "chinese", "" },
+        { "garlic bread",                               "dish", "", "" },
+        { "spicy tuna roll",                            "dish", "", "" },
+        // one dish, three languages, one canonical
+        { "ramen",                                      "dish", "japanese", "ramen" },
+        { "拉面",                                        "dish", "", "ramen" },
+        // ingredients: accepted now (our code caps each taste at 4)
+        { "chili",                                      "ingredient", "other", "chili" },
+        { "lemon",                                      "ingredient", "other", "lemon" },
+        { "醤油",                                        "ingredient", "other", "soy sauce" },
+        // signature: a dish + real ingredients, toppings, sides or methods
+        { "tonkotsu ramen with extra chili oil",        "signature", "japanese", "tonkotsu ramen with chili oil" },
+        { "yuzu cheesecake with honey",                 "signature", "", "" },
+        { "ramen with chili oil",                       "signature", "japanese", "" },   // a topping is not multiple
+        { "curry with a fried egg",                     "signature", "", "" },
+        { "チーズトッピングのカレー",                     "signature", "", "" },
+        // hype words: refused
+        { "the spiciest ramen in the universe",         "extra_words", "", "" },
+        { "super spicy curry",                          "extra_words", "", "" },
+        { "legendary curry",                            "extra_words", "", "" },
+        { "100 ramen",                                  "extra_words", "", "" },
+        { "extra spicy ramen with chili oil",           "extra_words", "", "" },   // one hype word is enough
+        // the other refusals
+        { "ramen and sushi",                            "multiple", "", "" },
+        { "chili lemon sugar soup",                     "invented", "", "" },
+        { "coffee",                                     "drink", "", "" },
+        { "chair",                                      "not_food", "", "" },
     };
 
     wstring headers = BuildOpenAiHeaders(apiKey);
@@ -97,9 +114,16 @@ int main()
             if (food.isFood)
             {
                 cout << "    OK  " << food.name << " [" << food.kind << ", " << food.cuisine << "]"
-                     << "  sweet=" << food.sweet << " salty=" << food.salty
-                     << " sour=" << food.sour << " spicy=" << food.spicy
-                     << "  " << food.shape << "  with:";
+                    << "  canonical=\"" << food.canonical << "\""
+                    << "  sweet=" << food.sweet << " salty=" << food.salty
+                    << " sour=" << food.sour << " spicy=" << food.spicy;
+                if (food.kind == "signature")
+                {
+                    // the plain dish, so you can see what the details changed
+                    cout << "  (plain " << food.baseSweet << "/" << food.baseSalty
+                        << "/" << food.baseSour << "/" << food.baseSpicy << ")";
+                }
+                cout << "  " << food.shape << "  with:";
                 for (const string& tag : food.ingredients)
                 {
                     cout << " " << tag;
@@ -120,6 +144,11 @@ int main()
             else if (!test.expectCuisine.empty() && food.cuisine != test.expectCuisine)
             {
                 cout << "    ^^^ UNEXPECTED cuisine: wanted " << test.expectCuisine << endl;
+                wrong++;
+            }
+            else if (!test.expectCanonical.empty() && food.canonical != test.expectCanonical)
+            {
+                cout << "    ^^^ UNEXPECTED canonical: wanted " << test.expectCanonical << endl;
                 wrong++;
             }
         }

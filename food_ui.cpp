@@ -89,7 +89,7 @@ static void DrawResult(const FoodResult& r)
 	{
 		ImGui::TextUnformatted(f.name.c_str());
 		ImGui::SameLine();
-		ImGui::TextDisabled("[%s]  %s", f.cuisine.c_str(), SourceName(f.source));
+		ImGui::TextDisabled("[%s, %s]  %s", f.kind.c_str(),f.cuisine.c_str(), SourceName(f.source));
 
 		DrawTasteBar("sweet", f.sweet, ImVec4(0.90f, 0.50f, 0.65f, 1.0f));
 		ImGui::SameLine();
