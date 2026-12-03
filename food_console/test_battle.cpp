@@ -31,6 +31,27 @@ static FoodData Dish(const string& name, int sweet, int salty, int sour, int spi
     return f;
 }
 
+// A food as the AI might send it, before SanitizeFood.
+static FoodData Raw(const string& kind, const string& canonical,
+    int sweet, int salty, int sour, int spicy,
+    int baseSweet, int baseSalty, int baseSour, int baseSpicy)
+{
+    FoodData f;
+    f.name = canonical;
+    f.kind = kind;
+    f.canonical = canonical;
+    f.sweet = sweet;
+    f.salty = salty;
+    f.sour = sour;
+    f.spicy = spicy;
+    f.baseSweet = baseSweet;
+    f.baseSalty = baseSalty;
+    f.baseSour = baseSour;
+    f.baseSpicy = baseSpicy;
+    SanitizeFood(f);
+    return f;
+}
+
 static void Check(const string& name, bool ok)
 {
     cout << (ok ? "PASS  " : "FAIL  ") << name << endl;
@@ -51,6 +72,48 @@ static Order MakeOrder(int sweet, int salty, int sour, int spicy, const char* in
     o.cuisine = cuisine;
     o.damage = 10.0f;
     return o;
+}
+
+static void TestTiers()
+{
+    cout << endl;
+
+    FoodData chili = Raw("ingredient", "chili", 0, 0, 0, 9, 0, 0, 0, 9);
+    Check("an ingredient can be served", chili.isFood);
+    Check("an ingredient's taste is capped at 4 (chili spicy 9 -> 4)", chili.spicy == 4);
+    Check("an ingredient's base follows its taste", chili.baseSpicy == 4);
+
+    // tonkotsu ramen 1/7/0/1 with chili oil; the AI says spicy 9 and salty 2
+    FoodData sig = Raw("signature", "tonkotsu ramen with chili oil", 1, 2, 0, 9, 1, 7, 0, 1);
+    Check("a signature can be served", sig.isFood);
+    Check("a signature stays within base +2 (spicy 9 -> 3)", sig.spicy == 3);
+    Check("a signature stays within base -2 (salty 2 -> 5)", sig.salty == 5);
+    Check("a signature inside the range is kept (sweet 1)", sig.sweet == 1);
+    Check("a signature keeps its base", sig.baseSpicy == 1 && sig.baseSalty == 7);
+
+    FoodData edge = Raw("signature", "x", 0, 0, 0, 0, 0, 0, 0, 10);
+    Check("base +-2 never leaves 0-10 (base 10, taste 0 -> 8)", edge.spicy == 8);
+
+    FoodData dish = Raw("dish", " Mapo Tofu ", 1, 6, 0, 7, 0, 0, 0, 0);
+    Check("a dish's base is set to its tastes", dish.baseSpicy == 7 && dish.baseSalty == 6);
+    Check("canonical is lower case and trimmed", dish.canonical == "mapo tofu");
+
+    FoodData hype = Raw("extra_words", "ramen", 0, 9, 0, 9, 0, 9, 0, 9);
+    Check("hype words are refused", !hype.isFood);
+    Check("a refused word has no stats", hype.spicy == 0 && hype.baseSpicy == 0);
+    Check("a refused word has no canonical", hype.canonical.empty());
+    Check("hype words have their own message", string(RefusalReason(hype)) == "No hype words. Describe the recipe instead!");
+
+    FoodData noName = Raw("dish", "", 0, 6, 0, 0, 0, 6, 0, 0);
+    noName.name = "Miso Soup";
+    noName.canonical = "";
+    SanitizeFood(noName);
+    Check("empty canonical -> made from the name", noName.canonical == "miso soup");
+
+    Check("tier: ingredient x0.5", TierMultiplier("ingredient") == 0.5f);
+    Check("tier: dish x1.0", TierMultiplier("dish") == 1.0f);
+    Check("tier: signature x1.5", TierMultiplier("signature") == 1.5f);
+    Check("tier: refused x0", TierMultiplier("drink") == 0.0f);
 }
 
 static void TestRules()

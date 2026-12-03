@@ -171,7 +171,7 @@ static void EnterEndState(bool cleared)
 	g_EndTimer = cleared ? END_HOLD_CLEAR : END_HOLD_GAMEOVER;
 
 	GameAudio_StopMusic();
-	Result_SetOutcome(cleared, 1, g_RunTime);
+	//Result_SetOutcome(cleared, 1, g_RunTime);
 }
 
 static bool IsRunCleared()

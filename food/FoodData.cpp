@@ -10,8 +10,9 @@ const vector<string>& FoodKinds()
     static const vector<string> kinds =
     {
         "dish",         // ONE real prepared dish, typed as just its name -> the ONLY kind that can be served
-        "drink",        // a real beverage
+        "signature",    // dish + real details
         "ingredient",   // raw ingredient or seasoning on its own (chili, lemon, soy sauce)
+        "drink",        // a real beverage
         "invented",     // a mix of foods that is not an established dish
         "multiple",     // two or more separate foods in one input (ramen and sushi)
         "extra_words",  // a real food with words added to its name (the spiciest ramen in the universe)
@@ -133,14 +134,12 @@ string CutUtf8(const string& s, size_t maxBytes)
     return s.substr(0, cut);
 }
 
-// NEVER trust what the AI sends back. Everything goes through here.
+static const int kIngredientMaxTaste = 3; // an ingredient tops up a taste, it never carries a serve
+static const int kSignatureRange = 2;     // a signature moves each taste at most this far from the plain dish
+
+// Check for AI output
 void SanitizeFood(FoodData& f)
 {
-    f.sweet = ClampInt(f.sweet, 0, 10);
-    f.salty = ClampInt(f.salty, 0, 10);
-    f.sour  = ClampInt(f.sour,  0, 10);
-    f.spicy = ClampInt(f.spicy, 0, 10);
-
     // Only allow shapes we actually have meshes for.
     const vector<string> shapes = { "bowl", "plate", "sphere", "stick", "block", "cup" };
     if (!Contains(shapes, f.shape))
@@ -148,7 +147,7 @@ void SanitizeFood(FoodData& f)
         f.shape = "plate";
     }
 
-    f.name   = CutUtf8(f.name, 60);
+    f.name = CutUtf8(f.name, 60);
     f.reason = CutUtf8(f.reason, 120);
 
     // Unknown kind -> treat as not food.
@@ -160,10 +159,46 @@ void SanitizeFood(FoodData& f)
         f.kind = "not_food";
     }
 
-    // THE RULE: only a real dish can be served.
-    // A drink, a bare ingredient ("chili") or an invented mix is refused.
+    // THE RULE: the three tiers can be served, everything else is refused.
     // This is a game rule, so our code decides it, not the AI.
-    f.isFood = (f.kind == "dish");
+    f.isFood = (f.kind == "dish" || f.kind == "signature" || f.kind == "ingredient");
+
+    // The four tastes and their base values as two rows of pointers,
+    // so each rule below is written once instead of four times.
+    int* tastes[] = { &f.sweet,     &f.salty,     &f.sour,     &f.spicy };
+    int* bases[] = { &f.baseSweet, &f.baseSalty, &f.baseSour, &f.baseSpicy };
+
+    for (int i = 0; i < 4; i++)
+    {
+        int& taste = *tastes[i];
+        int& base = *bases[i];
+
+        taste = ClampInt(taste, 0, 10);
+        base = ClampInt(base, 0, 10);
+
+        if (f.kind == "signature")
+        {
+            // The details may change the taste, but only a little:
+            // "ramen with 10 chilies" can't become spicy 10.
+            taste = ClampInt(taste, base - kSignatureRange, base + kSignatureRange);
+        }
+        else
+        {
+            if (f.kind == "ingredient")
+            {
+                taste = ClampInt(taste, 0, kIngredientMaxTaste);
+            }
+            base = taste;   // only a signature has a base that differs from its tastes
+        }
+    }
+
+    // One English name for the same food in every language.
+    // Lower case and trimmed like a cache key, so "Ramen " and "ramen" match.
+    f.canonical = CutUtf8(NormalizeKey(f.canonical), 60);
+    if (f.isFood && f.canonical.empty())
+    {
+        f.canonical = CutUtf8(NormalizeKey(f.name), 60);   // AI left it empty: better than nothing
+    }
 
     // Keep only known tags, no duplicates, at most 8.
     vector<string> clean;
@@ -188,10 +223,15 @@ void SanitizeFood(FoodData& f)
     {
         f.sweet = 0;
         f.salty = 0;
-        f.sour  = 0;
+        f.sour = 0;
         f.spicy = 0;
+        f.baseSweet = 0;
+        f.baseSalty = 0;
+        f.baseSour = 0;
+        f.baseSpicy = 0;
         f.ingredients.clear();
         f.cuisine = "other";
+        f.canonical.clear();    // a refused word is never "the same dish" as anything
     }
 }
 
@@ -205,6 +245,10 @@ json FoodToJson(const FoodData& f)
     j["salty"]       = f.salty;
     j["sour"]        = f.sour;
     j["spicy"]       = f.spicy;
+	j["baseSweet"]   = f.baseSweet; 
+	j["baseSalty"]   = f.baseSalty;
+	j["baseSour"]    = f.baseSour;
+	j["baseSpicy"]   = f.baseSpicy;
     j["ingredients"] = f.ingredients;       // vector<string> -> JSON array
     j["cuisine"]     = f.cuisine;
     j["shape"]       = f.shape;
@@ -229,6 +273,11 @@ bool FoodFromJson(const json& j, FoodData& out)
         out.salty       = j.value("salty", 0);
         out.sour        = j.value("sour", 0);
         out.spicy       = j.value("spicy", 0);
+        out.baseSweet   = j.value("base_sweet", out.sweet);
+        out.baseSalty   = j.value("base_salty", out.salty);
+        out.baseSour    = j.value("base_sour", out.sour);
+        out.baseSpicy   = j.value("base_spicy", out.spicy);
+        out.canonical   = j.value("canonical", "");
         out.shape       = j.value("shape", "plate");
         out.texturePath = j.value("texture", "");
         out.cuisine     = j.value("cuisine", "other");
@@ -259,13 +308,12 @@ bool FoodFromJson(const json& j, FoodData& out)
 const char* RefusalReason(const FoodData& f)
 {
     if (f.kind == "drink")       return "That's a drink. Serve a dish!";
-    if (f.kind == "ingredient")  return "That's an ingredient, not a dish.";
     if (f.kind == "invented")    return "Nobody makes that. Name a real dish.";
     if (f.kind == "multiple")    return "One dish at a time!";
-    if (f.kind == "extra_words") return "Just the name of the dish, nothing extra.";
+    if (f.kind == "extra_words") return "No hype words. Describe the recipe instead!";
     if (f.kind == "not_food")    return "That's not food!";
     if (f.kind == "offline")     return "The AI chef can't be reached. Try a famous dish.";
-    return "";                   // "dish": not refused
+    return "";                   // dish, signature, ingredient: not refused.
 }
 
 const char* SourceName(FoodSource s)

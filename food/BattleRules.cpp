@@ -5,19 +5,32 @@
 static const float kDishMultiplier[MAX_SERVE + 1] = { 0.0f, 3.0f, 1.5f, 1.0f };
 static const float kWrongCuisineScale = 0.5f;
 
+struct Tier
+{
+	const char* kind;
+	float multipler;
+};
+
+static const Tier kTiers[] =
+{
+	{ "ingredient", 0.5f },
+	{ "dish",       1.0f },
+	{ "signature",  1.5f },
+};
+
 static const Order kOrders[] =
 {
     // sweet salty sour spicy   ingredient   cuisine             seconds damage attack
-    { {  0,   0,    0,   6 },   "",          "",                 45.0f, 10.0f, 1.0f },
-    { {  8,   0,    0,   0 },   "",          "",                 45.0f, 10.0f, 1.0f },
-    { {  0,   6,    6,   0 },   "",          "",                 45.0f, 10.0f, 1.0f },
-    { {  0,   0,    0,  10 },   "",          "",                 45.0f, 10.0f, 1.0f },
-    { {  0,  10,    0,   0 },   "noodles",   "",                 50.0f, 10.0f, 1.0f },
-    { { 10,   0,    3,   0 },   "",          "",                 50.0f, 10.0f, 1.0f },
-    { {  0,   0,    0,   8 },   "",          "chinese",          50.0f, 15.0f, 1.0f },
-    { {  8,   0,    0,   0 },   "",          "japanese",         50.0f, 15.0f, 1.0f },
-    { {  0,   0,    0,  12 },   "seafood",   "southeast_asian",  60.0f, 15.0f, 1.0f },
-    { {  0,   8,    8,   8 },   "garlic",    "",                 60.0f, 15.0f, 1.0f },
+    { {  0,   0,    0,   3 },   "",          "",                 60.0f, 10.0f, 1.0f },
+    { {  5,   0,    0,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
+    { {  0,   5,    5,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
+    { {  0,   0,    0,   7 },   "",          "",                 60.0f, 10.0f, 1.0f },
+    { {  0,   8,    0,   0 },   "noodles",   "",                 60.0f, 10.0f, 1.0f },
+    { { 10,   0,    3,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
+    { {  0,   0,    0,   7 },   "",          "chinese",          60.0f, 15.0f, 1.0f },
+    { {  8,   0,    0,   0 },   "",          "japanese",         60.0f, 15.0f, 1.0f },
+    { {  0,   0,    0,  12 },   "seafood",   "southeast_asian",  70.0f, 15.0f, 1.0f },
+    { {  0,   5,    5,   5 },   "garlic",    "",                 90.0f, 15.0f, 1.0f },
 };
 
 static const int kOrderCount = sizeof(kOrders) / sizeof(kOrders[0]);
@@ -85,6 +98,19 @@ float DishMultiplier(int count)
 	}
 
 	return kDishMultiplier[count];
+}
+
+float TierMultiplier(const string& kind)
+{
+	for (const Tier& t : kTiers)
+	{
+		if (t.kind == kind)
+		{
+			return t.multipler;
+		}
+	}
+
+	return 0.0f;
 }
 
 ServeResult JudgeServe(const Order& order, const FoodData* foods[], int count)

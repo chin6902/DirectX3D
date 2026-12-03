@@ -3,7 +3,7 @@
 
 #include "FoodData.h"
 
-const int MAX_SERVE = 3;
+const int MAX_SERVE = 5;
 
 enum TasteIndex
 {
@@ -47,6 +47,7 @@ const Order& GetOrder(int index);
 Taste TasteOf(const FoodData& food);
 Taste AddTaste(const FoodData* foods[], int count);
 float DishMultiplier(int count);
+float TierMultiplier(const string& kind); // ingredient 0.5, dish 1.0, signature 1.5, refused 0
 
 ServeResult JudgeServe(const Order& order, const FoodData* foods[], int count);
 

@@ -26,6 +26,7 @@ enum class FoodSource
 struct FoodData
 {
     string         name;                 // display name
+	string         canonical;            // same name, lower case, no spaces, no punctuation, for cache and AI
     string         kind   = "not_food";  // one of FoodKinds()
     string         reason;               // the AI's short explanation for kind (for testing and feedback)
     bool           isFood = false;       // can it be served? OUR code decides this from kind
@@ -33,6 +34,10 @@ struct FoodData
     int            salty  = 0;           // 0-10
     int            sour   = 0;           // 0-10
     int            spicy  = 0;           // 0-10
+    int            baseSweet = 0;
+	int            baseSalty = 0;
+	int 		   baseSour = 0;
+	int 		   baseSpicy = 0;
     vector<string> ingredients;          // tags from IngredientTags(), e.g. "garlic"
     string         cuisine = "other";    // one of Cuisines(), e.g. "japanese"
     string         shape  = "plate";
@@ -41,8 +46,7 @@ struct FoodData
 };
 
 // The two fixed lists. Each exists in ONE place: the AI request (schema)
-// and SanitizeFood both read them from here, so they can never disagree.
-const vector<string>& FoodKinds();        // dish, drink, ingredient, invented, multiple, extra_words, not_food
+const vector<string>& FoodKinds();        // dish, signature, ingredient, drink, invented, multiple, extra_words, not_food
 const vector<string>& IngredientTags();   // garlic, onion, egg, ...
 const vector<string>& Cuisines();         // japanese, chinese, ... , other
 

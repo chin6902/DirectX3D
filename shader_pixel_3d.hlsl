@@ -19,6 +19,11 @@ cbuffer RimBuffer : register(b2)
     float rim_strength;
 };
 
+// highlight
+cbuffer SpecularBuffer : register(b3)
+{
+    float4 eye_pos;
+};
 
 struct PS_IN
 {
