@@ -4,7 +4,6 @@
 #include <chrono>
 #include <fstream>
 
-// Reads the first line of api_key.txt (same function as in test_openai.cpp).
 static string LoadApiKey(const string& path)
 {
     ifstream file(path);
@@ -108,12 +107,18 @@ bool AIService::PollResult(FoodResult& out)
     {
         // Real AI answer: save it (non-foods too, so "chair" never costs again).
         m_cache.Add(r.key, r.food);
-        out.food = r.food;
+        
+        if (!m_cache.Find(r.key, out.food))
+        {
+            out.food = r.food;
+        }
+
+        out.food.source = FoodSource::AI;
     }
     else if (m_fallback.Find(r.key, out.food))
     {
-        // Offline but it's a food we hand-wrote. NOT cached:
-        // next time we're online the AI can still judge it properly.
+        // offline but it's a food we hand-wrote. NOT cached:
+        // next time if online the AI can still judge it properly.
     }
     else
     {
@@ -139,7 +144,7 @@ void AIService::WorkerLoop()
             }
             job = m_jobs.front();
             m_jobs.pop_front();
-        }   // unlock BEFORE the slow call, or the game would freeze in Request()
+        }   // unlock before the slow call, or the game would freeze in Request()
 
         Response r;
         r.id   = job.id;

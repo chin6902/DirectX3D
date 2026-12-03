@@ -1,8 +1,6 @@
 #pragma once
 // ============================================================
 // FoodCache
-// A map  key -> FoodData  that is kept in memory while the game
-// runs AND saved to a JSON file, so it survives between sessions.
 //
 //   game start : Load()  file -> memory
 //   new food   : Add()   memory + write file
@@ -20,10 +18,19 @@ public:
     bool Find(const string& key, FoodData& out) const;
     void Add(const string& key, const FoodData& food);
     size_t Count() const { return m_foods.size(); }
+	size_t AliasCount() const { return m_aliases.size(); }
 
 private:
     void Save() const;
 
+    struct Alias
+    {
+        string id;
+        string name;
+    };
+
     string m_path;
     unordered_map<string, FoodData> m_foods;
+    unordered_map<string, Alias> m_aliases;
+
 };

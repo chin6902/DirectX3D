@@ -9,7 +9,9 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include<cstdio>
 #include "BattleRules.h"
+#include "FoodCache.h"
 
 static int g_Failures = 0;
 
@@ -74,14 +76,50 @@ static Order MakeOrder(int sweet, int salty, int sour, int spicy, const char* in
     return o;
 }
 
+// Phase A: three languages, one cache entry.
+static void TestCacheAliases()
+{
+    cout << endl;
+    const string path = "test_cache.json";
+    remove(path.c_str());
+
+    FoodData ramen = Raw("dish", "ramen", 1, 6, 0, 1, 0, 0, 0, 0);
+    ramen.name = "Ramen";
+    FoodData ramenJa = Raw("dish", "ramen", 1, 8, 0, 3, 0, 0, 0, 0);   // the AI said other numbers this time
+    ramenJa.name = "ラーメン";
+    FoodData chair = Raw("not_food", "", 0, 0, 0, 0, 0, 0, 0, 0);
+    chair.name = "chair";
+
+    {
+        FoodCache cache;
+        cache.Load(path);
+        cache.Add("ramen", ramen);
+        cache.Add("ラーメン", ramenJa);
+        cache.Add("chair", chair);
+        Check("2 foods (ramen, chair) for 3 typed words", cache.Count() == 2 && cache.AliasCount() == 3);
+    }
+
+    FoodCache cache;
+    cache.Load(path);      // read back from the file
+    FoodData f;
+    Check("ラーメン is found after reloading", cache.Find("ラーメン", f));
+    Check("ラーメン has ramen's stats (first answer wins)", f.salty == 6 && f.spicy == 1);
+    Check("ラーメン keeps its Japanese name", f.name == "ラーメン");
+    Check("ラーメン's canonical is ramen", f.canonical == "ramen");
+    Check("chair is found and still refused", cache.Find("chair", f) && !f.isFood);
+    Check("an unknown word is not found", !cache.Find("拉面", f));
+
+    remove(path.c_str());
+}
+
 static void TestTiers()
 {
     cout << endl;
 
     FoodData chili = Raw("ingredient", "chili", 0, 0, 0, 9, 0, 0, 0, 9);
     Check("an ingredient can be served", chili.isFood);
-    Check("an ingredient's taste is capped at 4 (chili spicy 9 -> 4)", chili.spicy == 4);
-    Check("an ingredient's base follows its taste", chili.baseSpicy == 4);
+    Check("an ingredient's taste is capped at 3 (chili spicy 9 -> 3)", chili.spicy == 3);
+    Check("an ingredient's base follows its taste", chili.baseSpicy == 3);
 
     // tonkotsu ramen 1/7/0/1 with chili oil; the AI says spicy 9 and salty 2
     FoodData sig = Raw("signature", "tonkotsu ramen with chili oil", 1, 2, 0, 9, 1, 7, 0, 1);
@@ -262,6 +300,8 @@ int main()
 #endif
 
     TestRules();
+	TestTiers();
+	TestCacheAliases(); 
     TestOrdersOffline("../food/foods_fallback.json");
 
     cout << endl << (g_Failures == 0 ? "All tests passed." : to_string(g_Failures) + " FAILED") << endl;

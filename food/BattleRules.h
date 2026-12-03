@@ -3,7 +3,7 @@
 
 #include "FoodData.h"
 
-const int MAX_SERVE = 5;
+const int MAX_SERVE = 3;
 
 enum TasteIndex
 {
