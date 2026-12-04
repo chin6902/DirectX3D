@@ -2,7 +2,7 @@
 #include <fstream>
 #include <filesystem>
 
-static const int kCacheVersion = 7;
+static const int kCacheVersion = 8;
 
 void FoodCache::Load(const string& path)
 {
@@ -13,7 +13,7 @@ void FoodCache::Load(const string& path)
     ifstream file(path);
     if (!file)
     {
-        return;     
+        return;
     }
 
     try
@@ -32,21 +32,21 @@ void FoodCache::Load(const string& path)
             }
         }
 
-		for (auto& [key, value] : root["aliases"].items())
-		{
-			if (!value.is_object())
-			{
+        for (auto& [key, value] : root["aliases"].items())
+        {
+            if (!value.is_object())
+            {
                 continue;
-			}
+            }
 
             Alias alias;
-			alias.id = value.value("id", "");
-			alias.name = value.value("name", "");
-			if (m_foods.count(alias.id) > 0)
-			{
-				m_aliases[key] = alias;
-			}
-		}
+            alias.id = value.value("id", "");
+            alias.name = value.value("name", "");
+            if (m_foods.count(alias.id) > 0)
+            {
+                m_aliases[key] = alias;
+            }
+        }
     }
     catch (const json::exception&)
     {
@@ -64,46 +64,46 @@ bool FoodCache::Find(const string& key, FoodData& out) const
     {
         return false;
     }
-    
-	auto f = m_foods.find(a->second.id);
-	if (f == m_foods.end())
-	{
-		return false;
-	}
 
-	out = f->second;
+    auto f = m_foods.find(a->second.id);
+    if (f == m_foods.end())
+    {
+        return false;
+    }
+
+    out = f->second;
     out.name = a->second.name;
-	out.source = FoodSource::Cache;
+    out.source = FoodSource::Cache;
 
     return true;
 }
 
 void FoodCache::Add(const string& key, const FoodData& food)
 {
-	string id = food.canonical.empty() ? key : food.canonical;
+    string id = food.canonical.empty() ? key : food.canonical;
 
     auto it = m_foods.find(id);
     if (it == m_foods.end() || !it->second.isFood)
     {
-		m_foods[id] = food;
+        m_foods[id] = food;
     }
 
-	m_aliases[key] = { id, food.name };
+    m_aliases[key] = { id, food.name };
 
-    Save();     
+    Save();
 }
 
 void FoodCache::Save() const
 {
     json root;
     root["version"] = kCacheVersion;
-	root["aliases"] = json::object(); 
-    root["foods"]   = json::object();
+    root["aliases"] = json::object();
+    root["foods"] = json::object();
 
-	for (auto& [key, alias] : m_aliases)
-	{
-		root["aliases"][key] = { {"id", alias.id}, {"name", alias.name} };
-	}
+    for (auto& [key, alias] : m_aliases)
+    {
+        root["aliases"][key] = { {"id", alias.id}, {"name", alias.name} };
+    }
 
     for (auto& [key, food] : m_foods)
     {

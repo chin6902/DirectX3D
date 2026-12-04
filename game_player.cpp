@@ -4,7 +4,7 @@ Contents   :  [game_player.cpp]
 Author     : Chin Qing You
 LastUpdate : 2026/10/21
 -----------------------------------------------------------------------------
-
+// jump anim need a rewrite
 ============================================================================*/
 #include <algorithm>
 #include <DirectXMath.h>
@@ -20,6 +20,21 @@ LastUpdate : 2026/10/21
 #include "game_object.h"
 
 using namespace DirectX;
+
+enum PlayerState
+{
+	IDLE,
+	WALKING,
+    PREJUMP,
+	JUMPING,
+	FALLING,
+    LAND,
+    MAX
+};
+
+static PlayerState g_State = IDLE;
+static float g_Squash = 0.0f;
+static float jumpSpeed = 0.0f;
 
 static XMFLOAT3 g_Position{};
 static const float PLAYER_ACCELERATION = 100.0f;
@@ -108,6 +123,54 @@ void GamePlayer_Update(float delta_time)
     XMVECTOR velocity = XMLoadFloat3(&g_Velocity);
     XMVECTOR position = XMLoadFloat3(&g_Position);
 
+    g_AccumulatedTime += delta_time;
+    switch (g_State)
+    {
+    case IDLE:
+        if (XMVectorGetX(XMVector3LengthSq(XMLoadFloat3(&g_Velocity))) > 1e-6f)
+        {
+            g_State = WALKING;
+        }
+        break;
+    case WALKING:
+        if (XMVectorGetX(XMVector3LengthSq(XMLoadFloat3(&g_Velocity))) <= 1e-6f)
+        {
+            g_State = IDLE;
+        }
+        break;
+    case PREJUMP:
+        g_Squash = g_AccumulatedTime / 0.1f;
+        if (g_Squash >= 0.1f)
+        {
+            g_Squash = 1.0f;
+            g_State = JUMPING;
+            g_AccumulatedTime = 0.0f;
+            jumpSpeed = sqrtf(2.0f * -GRAVITY_Y * JUMP_HEIGHT);
+        }
+        break;
+    case JUMPING:
+        g_Squash = (1.0f - g_AccumulatedTime / 0.1f) * 0.5f;
+        if (g_AccumulatedTime >= 0.2f)
+        {
+            velocity = XMVectorSetY(velocity, jumpSpeed);
+            g_IsGrounded = false;
+
+            g_Squash = -1.0f;
+            g_AccumulatedTime = 0.0f;
+            g_State = LAND;
+        }
+        break;
+    case LAND:
+        g_Squash = (-1.0f + g_AccumulatedTime / 0.1f) * 0.5f;
+        if (g_AccumulatedTime >= 0.2f)
+        {
+            g_Squash = 0.0f;
+            g_State = IDLE;
+            g_AccumulatedTime = 0.0f;
+        }
+        break;
+    }
+
     // --- Input ---
     const XMFLOAT3 cam_front = PlayerCamera_Get().GetGroundFront();
     const XMFLOAT3 cam_right = PlayerCamera_Get().GetGroundRight();
@@ -119,9 +182,8 @@ void GamePlayer_Update(float delta_time)
     // --- Jump & gravity ---
     if (InputKeyboard_IsTrigger(KK_SPACE) && g_IsGrounded)
     {
-        float jumpSpeed = sqrtf(2.0f * -GRAVITY_Y * JUMP_HEIGHT);
-        velocity = XMVectorSetY(velocity, jumpSpeed);
-        g_IsGrounded = false;
+		g_State = PREJUMP;
+		g_AccumulatedTime = 0.0f;
     }
     velocity = XMVectorSetY(velocity, XMVectorGetY(velocity) + GRAVITY_Y * delta_time);
 
@@ -208,23 +270,6 @@ static XMMATRIX GetPlayerRotation()
     return XMMatrixRotationY(g_Angle - XM_PIDIV2);
 }
 
-void GamePlayer_Draw()
-{
-#ifdef _DEBUG
-    Collision3D_Debug_Add(GamePlayer_GetAABB());
-#endif
-
-    float alpha = 1.0f;
-    if (g_InvincibleTimer > 0.0f)
-    {
-        const float wave = 0.5f + 0.5f * cosf(g_InvincibleTimer * XM_2PI * 4.0f);
-        alpha = PLAYER_INVINCIBLE_ALPHA + (1.0f - PLAYER_INVINCIBLE_ALPHA) * wave;
-    }
-
-    XMMATRIX t = XMMatrixTranslationFromVector(XMLoadFloat3(&g_Position));
-    ModelDraw(g_pModel, GetPlayerRotation() * t, alpha);
-}
-
 const DirectX::XMFLOAT3& GamePlayer_GetPosition()
 {
     return g_Position;
@@ -233,6 +278,28 @@ const DirectX::XMFLOAT3& GamePlayer_GetPosition()
 const DirectX::XMFLOAT3& GamePlayer_GetFrontVector()
 {
     return g_FrontVector;
+}
+
+void GamePlayer_Draw()
+{
+#ifdef _DEBUG
+    Collision3D_Debug_Add(GamePlayer_GetAABB());
+#endif
+    float alpha = 1.0f;
+    if (g_InvincibleTimer > 0.0f)
+    {
+        const float wave = 0.5f + 0.5f * cosf(g_InvincibleTimer * XM_2PI * 4.0f);
+        alpha = PLAYER_INVINCIBLE_ALPHA + (1.0f - PLAYER_INVINCIBLE_ALPHA) * wave;
+    }
+
+    float scale = 1.0f;
+	if (g_State == PREJUMP || g_State == JUMPING || g_State == LAND)
+	{
+		scale = 0.5f + (1.0f - g_Squash) * 0.5f;
+	}
+	XMMATRIX s = XMMatrixScaling(1.0f, scale, 1.0f);
+    XMMATRIX t = XMMatrixTranslationFromVector(XMLoadFloat3(&g_Position));
+    ModelDraw(g_pModel, s * GetPlayerRotation() * t, alpha);
 }
 
 static CollisionAABB MakePlayerAABB(FXMVECTOR position)

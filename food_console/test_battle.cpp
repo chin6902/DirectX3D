@@ -89,6 +89,8 @@ static void TestCacheAliases()
     ramenJa.name = "ラーメン";
     FoodData chair = Raw("not_food", "", 0, 0, 0, 0, 0, 0, 0, 0);
     chair.name = "chair";
+    FoodData sig = Raw("signature", "tonkotsu ramen with chili oil", 1, 6, 0, 3, 1, 6, 0, 1);
+    sig.name = "辣油とんこつラーメン";
 
     {
         FoodCache cache;
@@ -96,7 +98,8 @@ static void TestCacheAliases()
         cache.Add("ramen", ramen);
         cache.Add("ラーメン", ramenJa);
         cache.Add("chair", chair);
-        Check("2 foods (ramen, chair) for 3 typed words", cache.Count() == 2 && cache.AliasCount() == 3);
+        cache.Add("辣油とんこつラーメン", sig);
+        Check("3 foods (ramen, chair, signature) for 4 typed words", cache.Count() == 3 && cache.AliasCount() == 4);
     }
 
     FoodCache cache;
@@ -108,6 +111,9 @@ static void TestCacheAliases()
     Check("ラーメン's canonical is ramen", f.canonical == "ramen");
     Check("chair is found and still refused", cache.Find("chair", f) && !f.isFood);
     Check("an unknown word is not found", !cache.Find("拉面", f));
+    Check("the signature is found after reloading", cache.Find("辣油とんこつラーメン", f));
+    Check("its canonical is read back, not made from the name", f.canonical == "tonkotsu ramen with chili oil");
+    Check("its base is read back (plain spicy 1, with details 3)", f.baseSpicy == 1 && f.spicy == 3);
 
     remove(path.c_str());
 }

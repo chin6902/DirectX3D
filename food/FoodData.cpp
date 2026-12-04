@@ -238,21 +238,22 @@ void SanitizeFood(FoodData& f)
 json FoodToJson(const FoodData& f)
 {
     json j;
-    j["name"]        = f.name;
-    j["kind"]        = f.kind;
-    j["reason"]      = f.reason;
-    j["sweet"]       = f.sweet;
-    j["salty"]       = f.salty;
-    j["sour"]        = f.sour;
-    j["spicy"]       = f.spicy;
-	j["baseSweet"]   = f.baseSweet; 
-	j["baseSalty"]   = f.baseSalty;
-	j["baseSour"]    = f.baseSour;
-	j["baseSpicy"]   = f.baseSpicy;
+    j["name"] = f.name;
+    j["kind"] = f.kind;
+    j["reason"] = f.reason;
+    j["sweet"] = f.sweet;
+    j["salty"] = f.salty;
+    j["sour"] = f.sour;
+    j["spicy"] = f.spicy;
+    j["canonical"] = f.canonical;
+    j["base_sweet"] = f.baseSweet;
+    j["base_salty"] = f.baseSalty;
+    j["base_sour"] = f.baseSour;
+    j["base_spicy"] = f.baseSpicy;
     j["ingredients"] = f.ingredients;       // vector<string> -> JSON array
-    j["cuisine"]     = f.cuisine;
-    j["shape"]       = f.shape;
-    j["texture"]     = f.texturePath;
+    j["cuisine"] = f.cuisine;
+    j["shape"] = f.shape;
+    j["texture"] = f.texturePath;
     return j;
 }
 
@@ -266,21 +267,21 @@ bool FoodFromJson(const json& j, FoodData& out)
         {
             return false;
         }
-        out.name        = j.value("name", "");
-        out.kind        = j.value("kind", "not_food");
-        out.reason      = j.value("reason", "");
-        out.sweet       = j.value("sweet", 0);
-        out.salty       = j.value("salty", 0);
-        out.sour        = j.value("sour", 0);
-        out.spicy       = j.value("spicy", 0);
-        out.baseSweet   = j.value("base_sweet", out.sweet);
-        out.baseSalty   = j.value("base_salty", out.salty);
-        out.baseSour    = j.value("base_sour", out.sour);
-        out.baseSpicy   = j.value("base_spicy", out.spicy);
-        out.canonical   = j.value("canonical", "");
-        out.shape       = j.value("shape", "plate");
+        out.name = j.value("name", "");
+        out.kind = j.value("kind", "not_food");
+        out.reason = j.value("reason", "");
+        out.sweet = j.value("sweet", 0);
+        out.salty = j.value("salty", 0);
+        out.sour = j.value("sour", 0);
+        out.spicy = j.value("spicy", 0);
+        out.baseSweet = j.value("base_sweet", out.sweet);
+        out.baseSalty = j.value("base_salty", out.salty);
+        out.baseSour = j.value("base_sour", out.sour);
+        out.baseSpicy = j.value("base_spicy", out.spicy);
+        out.canonical = j.value("canonical", "");
+        out.shape = j.value("shape", "plate");
         out.texturePath = j.value("texture", "");
-        out.cuisine     = j.value("cuisine", "other");
+        out.cuisine = j.value("cuisine", "other");
 
         out.ingredients.clear();
         if (j.contains("ingredients") && j["ingredients"].is_array())
