@@ -22,9 +22,9 @@ void EnemyManager_Draw();
 void EnemyManager_CleanUp();
 
 GameEnemy* EnemyManager_Spawn(EnemyType type, const DirectX::XMFLOAT3& position);
+GameEnemy* EnemyManager_FindFirst(EnemyType type);
 
 int EnemyManager_GetCount();
 GameEnemy* EnemyManager_Get(int index);
-GameEnemy* Enemey_manager_GetBoss();
 
 #endif

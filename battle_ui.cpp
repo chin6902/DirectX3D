@@ -15,6 +15,8 @@ LastUpdate : 2026/12/01
 #include "imgui.h"
 #include "game_battle.h"
 #include "BattleRules.h"
+#include "enemy_manager.h"
+#include "game_enemy.h"
 
 static bool g_Visible = false;
 static bool g_Selected[INVENTORY_SIZE] = {};
@@ -191,6 +193,10 @@ void BattleUI_Draw()
 	if (ImGui::Begin("Battle"))
 	{
 		DrawHealthBar("Boss", Battle_GetBossHealth(), ImVec4(0.80f, 0.30f, 0.30f, 1.0f));
+		if (const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss))
+		{
+			ImGui::TextDisabled("Boss state: %s", boss->GetStateName());
+		}
 		DrawHealthBar("You", Battle_GetPlayerHealth(), ImVec4(0.35f, 0.70f, 0.40f, 1.0f));
 		ImGui::Separator();
 

@@ -79,6 +79,19 @@ GameEnemy* EnemyManager_Spawn(EnemyType type, const DirectX::XMFLOAT3 & position
 	return raw;
 }
 
+GameEnemy* EnemyManager_FindFirst(EnemyType type)
+{
+	for (const std::unique_ptr<GameEnemy>& enemy : g_Enemies)
+	{
+		if (!enemy->IsDestroy() && enemy->GetType() == type)
+		{
+			return enemy.get();
+		}
+	}
+
+	return nullptr;
+}
+
 int EnemyManager_GetCount()
 {
 	return static_cast<int>(g_Enemies.size());

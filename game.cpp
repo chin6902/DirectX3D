@@ -104,7 +104,7 @@ void Game_Initialize()
 	GameMap_Initialize();
 	GameObject_Initialize();
 
-	GameObject_Spawn("Cube", { 0.0f, 0.5f, 0.0f });
+	//GameObject_Spawn("Cube", { 0.0f, 0.5f, 0.0f });
 	MeshField_Initialize(1.0f, 1.0f, 50, 50);
 	Grid_Initialize();
 
@@ -114,6 +114,8 @@ void Game_Initialize()
 	EnemyManager_Initialize();
 
 	Light_Initialize();
+
+	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 5.0f });
 
 	// --- UI ---
 	MouseUI_Initialize();
