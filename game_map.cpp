@@ -31,14 +31,14 @@ void GameMap_Initialize()
 	g_pModel_Kirby = ModelLoad("assets/models/kirby4.fbx", 0.1f, false);
 
 	// make the map datas
-	g_MapObjects[0] = new MapBlock({ -3.0f, 0.5f, -3.0f }, g_TextureID_Ground);
+	/*g_MapObjects[0] = new MapBlock({ -3.0f, 0.5f, -3.0f }, g_TextureID_Ground);
 	g_MapObjects[1] = new MapBlock({ -4.0f, 1.5f, -2.0f }, g_TextureID_Ground);
 	g_MapObjects[2] = new MapBlock({  3.0f, 0.5f, -3.0f }, g_TextureID_Ground);
 	g_MapObjects[3] = new MapBlock({  3.0f, 3.5f,  3.0f }, g_TextureID_Ground);
 
 	g_MapObjects[4] = new MapMoveBlock({ 1.0f, 0.5f, 1.0f }, g_TextureID_Ground);
 
-	g_MapObjects[5] = new MapModel(g_pModel_Kirby, { -2.0f, 0.0f, 3.0f });
+	g_MapObjects[5] = new MapModel(g_pModel_Kirby, { -2.0f, 0.0f, 3.0f });*/
 }
 
 void GameMap_Finalize()

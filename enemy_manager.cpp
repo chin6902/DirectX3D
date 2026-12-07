@@ -12,6 +12,7 @@ LastUpdate : 2026/11/28
 #include "enemy_manager.h"
 #include "game_enemy.h"      
 #include "enemy_slime.h"
+#include "enemy_boss.h"
 
 using namespace DirectX;
 
@@ -24,6 +25,7 @@ static std::unique_ptr<GameEnemy> CreateEnemy(EnemyType type, const XMFLOAT3& po
 	switch (type)
 	{
 	case kEnemyType_Slime: return std::make_unique<EnemySlime>(position);
+	case kEnemyType_Boss : return std::make_unique<EnemyBoss>(position);
 	default:               return nullptr;
 	}
 }
@@ -33,12 +35,14 @@ void EnemyManager_Initialize()
 	g_Enemies.clear();
 	g_Enemies.reserve(ENEMY_MAX);
 	EnemySlime::LoadResources();
+	EnemyBoss::LoadResources();
 }
 
 void EnemyManager_Finalize()
 {
 	g_Enemies.clear();
 	EnemySlime::UnloadResources();
+	EnemyBoss::UnloadResources();
 }
 
 void EnemyManager_Update(float delta_time)
@@ -71,6 +75,7 @@ GameEnemy* EnemyManager_Spawn(EnemyType type, const DirectX::XMFLOAT3 & position
 
 	GameEnemy* raw = enemy.get();
 	g_Enemies.push_back(std::move(enemy));
+
 	return raw;
 }
 

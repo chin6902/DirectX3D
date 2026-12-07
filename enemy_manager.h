@@ -10,14 +10,9 @@ LastUpdate : 2026/11/26
 #define ENEMY_MANAGER_H
 
 #include <DirectXMath.h>
+#include "enemy_type.h"
 
 class GameEnemy;
-
-enum EnemyType
-{
-	kEnemyType_Slime,
-	kEnemyType_Max,
-};
 
 void EnemyManager_Initialize();
 void EnemyManager_Finalize();
@@ -30,5 +25,6 @@ GameEnemy* EnemyManager_Spawn(EnemyType type, const DirectX::XMFLOAT3& position)
 
 int EnemyManager_GetCount();
 GameEnemy* EnemyManager_Get(int index);
+GameEnemy* Enemey_manager_GetBoss();
 
 #endif

@@ -112,9 +112,6 @@ void Game_Initialize()
 	GamePlayerBullet_Initialize();
 	GameExplosion_Initialize();
 	EnemyManager_Initialize();
-	EnemyManager_Spawn(kEnemyType_Slime, { 6.0f, 2.0f, 4.0f });   // y = 2: spawns in the air to test gravity
-	EnemyManager_Spawn(kEnemyType_Slime, { -6.0f, 0.0f, 5.0f });
-	EnemyManager_Spawn(kEnemyType_Slime, { 0.0f, 0.0f, 8.0f });
 
 	Light_Initialize();
 
@@ -327,10 +324,6 @@ void Game_Draw()
 	Grid_Draw();
 
 	// --- transparent 3D (after all opaque) ---
-	Billboard_Draw(g_TextureID_Potion, { 2.0f, 3.0f, 0.0f });
-	Billboard_Draw(g_TextureID_Potion, { 2.5f, 3.0f, 0.0f }, { 1.0f, 1.0f });
-	Billboard_Draw(g_TextureID_Ground, { 3.0f, 3.0f, -3.0f }, { 1.0f, 1.0f });
-	
 
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();	

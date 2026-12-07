@@ -22,6 +22,7 @@ public:
 	void Update(float delta_time) override;
 	void Draw() const override;
 
+	EnemyType GetType() const override { return kEnemyType_Slime; }
 	CollisionAABB GetAABBAt(const DirectX::XMFLOAT3& position) const override;
 
 protected:

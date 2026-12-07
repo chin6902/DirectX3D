@@ -175,8 +175,10 @@
     <ClInclude Include="debug_ui.h" />
     <ClInclude Include="direct3d.h" />
     <ClInclude Include="draw_primitives.h" />
+    <ClInclude Include="enemy_boss.h" />
     <ClInclude Include="enemy_manager.h" />
     <ClInclude Include="enemy_slime.h" />
+    <ClInclude Include="enemy_type.h" />
     <ClInclude Include="external\imgui\backends\imgui_impl_dx11.h" />
     <ClInclude Include="external\imgui\backends\imgui_impl_win32.h" />
     <ClInclude Include="external\imgui\imconfig.h" />
@@ -236,6 +238,7 @@
     <ClInclude Include="shader_vertex.h" />
     <ClInclude Include="spatial_grid.h" />
     <ClInclude Include="sprite.h" />
+    <ClInclude Include="state_machine.h" />
     <ClInclude Include="system_timer.h" />
     <ClInclude Include="texture.h" />
     <ClInclude Include="title.h" />
@@ -260,6 +263,7 @@
     <ClCompile Include="debug_ui.cpp" />
     <ClCompile Include="direct3d.cpp" />
     <ClCompile Include="draw_primitives.cpp" />
+    <ClCompile Include="enemy_boss.cpp" />
     <ClCompile Include="enemy_manager.cpp" />
     <ClCompile Include="enemy_slime.cpp" />
     <ClCompile Include="external\imgui\backends\imgui_impl_dx11.cpp" />
