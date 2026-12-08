@@ -536,10 +536,10 @@
     <ClCompile Include="game_event.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="game_mode.cpp">
+    <ClCompile Include="circle_shadow.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="circle_shadow.cpp">
+    <ClCompile Include="player_mode.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

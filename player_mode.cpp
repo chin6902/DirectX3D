@@ -6,6 +6,8 @@ LastUpdate : 2026/12/08
 -----------------------------------------------------------------------------
 
 ============================================================================*/
+#include <algorithm>
+
 #include "player_mode.h"
 #include "game_time.h"
 #include "input_keyboard.h"
@@ -88,12 +90,5 @@ float PlayerMode_GetFocusGauge()
 
 bool PlayerMode_CanFocus()
 {
-	if (g_Gauge >= FOCUS_MIN_START)
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
+	return g_Gauge >= FOCUS_MIN_START;
 }

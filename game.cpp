@@ -98,6 +98,7 @@ void Game_Initialize()
 	g_RunTime = 0.0f;
 	g_RunStarted = false;
 
+	Texture_Load("Ground", L"assets/textures/stone.png", true);
 	g_TextureID_Potion = Texture_Load(L"assets/textures/potion.png", true);
 
 	ShaderConstant_Get3D().Initialize();
@@ -121,11 +122,14 @@ void Game_Initialize()
 
 	GameEvent_Initialize();
 	GameEvent_Subscribe(kGameEvent_BossDefeated, []() {EnterEndState(true); });
-	GameEvent_Subscribe(kGameEvent_PlayerDeafeated, []() {EnterEndState(false); });
+	GameEvent_Subscribe(kGameEvent_PlayerDefeated, []() {EnterEndState(false); });
 
 	EnemyManager_Initialize();
 
 	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 5.0f });
+
+	GameTime_Initialize();
+	PlayerMode_Initialize();
 
 	CircleShadow_Initialize();
 	Light_Initialize();
@@ -155,6 +159,7 @@ void Game_Finalize()
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
+	PlayerMode_Finalize();
 	EnemyManager_Finalize();
 	GameEvent_Finalize();
 	GameExplosion_Finalize();
@@ -269,21 +274,9 @@ void Game_Update(float delta_time)
 
 			GamePlayerBullet_Fire(spawnPos, dir);
 		}
-		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
-		{
-			XMVECTOR front = XMLoadFloat3(&GamePlayer_GetFrontVector());
-			XMVECTOR spawn = XMLoadFloat3(&GamePlayer_GetAABB().GetCenter());
-			spawn += front * 0.8f;
-
-			XMFLOAT3 spawnPos, dir;
-			XMStoreFloat3(&spawnPos, spawn);
-			XMStoreFloat3(&dir, front);
-
-			GamePlayerBullet_Fire(spawnPos, dir);
-		}
 
 		PlayerCamera_Get().SetTargetPosition(GamePlayer_GetPosition());
-		PlayerCamera_Get().Update(world_dt);
+		PlayerCamera_Get().Update(delta_time);
 
 		// --- collision check ---
 		Collision_BulletsVsEnemies();
@@ -338,9 +331,7 @@ void Game_Draw()
 
 	Sampler_SetFilter(kSamplerFilter_Anisotropic);
 
-	Texture_Load("Ground", L"assets/textures/stone.png", true);
 	Texture_SetTexture("Ground");
-
 	MeshField_Draw();
 	GameMap_Draw();
 	GameObject_Draw();

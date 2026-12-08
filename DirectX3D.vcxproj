@@ -296,7 +296,6 @@
     <ClCompile Include="game_event.cpp" />
     <ClCompile Include="game_explosion.cpp" />
     <ClCompile Include="game_map.cpp" />
-    <ClCompile Include="game_mode.cpp" />
     <ClCompile Include="game_object.cpp" />
     <ClCompile Include="game_player.cpp" />
     <ClCompile Include="game_playerBullet.cpp" />
@@ -317,6 +316,7 @@
     <ClCompile Include="mouse.cpp" />
     <ClCompile Include="mouse_ui.cpp" />
     <ClCompile Include="player_camera.cpp" />
+    <ClCompile Include="player_mode.cpp" />
     <ClCompile Include="render_state.cpp" />
     <ClCompile Include="result.cpp" />
     <ClCompile Include="sampler.cpp" />

@@ -15,6 +15,8 @@ LastUpdate : 2026/09/21
 #include "imgui_impl_win32.h"
 #include "imgui_impl_dx11.h"
 #include "direct3d.h"
+#include "imm.h"
+#pragma comment(lib, "imm32")
 
 #include "game.h"
 #include "camera_free.h"
@@ -50,13 +52,30 @@ static void LoadFonts()
 	}
 }
 
+static void (*g_DefaultSetImeData)(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*) = nullptr;
+
+// ImGui calls this whenever its IME data changes, e.g. a text box starts or stops being typed in.
+static void SetImeData(ImGuiContext* ctx, ImGuiViewport* viewport, ImGuiPlatformImeData* data)
+{
+	HWND hwnd = (HWND)viewport->PlatformHandleRaw;
+	if (hwnd)
+	{
+		// Typing: give the window its IME back. It remembers if Japanese/Chinese was on.
+		// Not typing: no IME at all, so every key arrives as a plain key.
+		::ImmAssociateContextEx(hwnd, nullptr, data->WantVisible ? IACE_DEFAULT : 0);
+	}
+	if (g_DefaultSetImeData)
+	{
+		g_DefaultSetImeData(ctx, viewport, data);   // ImGui's own: places the IME window at the text box
+	}
+}
+
 bool DebugUI_Initialize(HWND hWnd)
 {
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGui::StyleColorsDark();
 
-	// The process is per-monitor DPI aware (main.cpp), so scale to the monitor
 	const float dpi_scale = ImGui_ImplWin32_GetDpiScaleForMonitor(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST));
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.ScaleAllSizes(dpi_scale);
@@ -68,6 +87,10 @@ bool DebugUI_Initialize(HWND hWnd)
 	{
 		return false;
 	}
+
+	ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
+	g_DefaultSetImeData = platform_io.Platform_SetImeDataFn;
+	platform_io.Platform_SetImeDataFn = SetImeData;
 
 	if (!ImGui_ImplDX11_Init(Direct3D_GetDevice(), Direct3D_GetDeviceContext()))
 	{

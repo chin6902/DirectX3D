@@ -241,8 +241,5 @@ void BattleUI_Draw()
 
 void BattleUI_SetVisible(bool) {}
 void BattleUI_Draw() {}
-void FoodUI_Open() {}, 
-void FoodUI_Close() {}, 
-bool FoodUI_IsOpen() { return false; }
 
 #endif

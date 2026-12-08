@@ -85,7 +85,7 @@ static void DamagePlayer(float damage)
 {
 	if (g_Player.Damage(damage))
 	{
-		GameEvent_Post(kGameEvent_PlayerDeafeated);
+		GameEvent_Post(kGameEvent_PlayerDefeated);
 	}
 }
 

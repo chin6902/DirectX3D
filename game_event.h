@@ -14,7 +14,7 @@ LastUpdate : 2026/12/07
 enum GameEvent
 {
     kGameEvent_BossDefeated,
-    kGameEvent_PlayerDeafeated,
+    kGameEvent_PlayerDefeated,
     kGameEvent_Max
 };
 

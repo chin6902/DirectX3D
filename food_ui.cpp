@@ -206,5 +206,8 @@ bool FoodUI_IsOpen()
 
 void FoodUI_SetVisible(bool) {}
 void FoodUI_Draw() {}
+void FoodUI_Open() {}
+void FoodUI_Close() {}
+bool FoodUI_IsOpen() { return false; }
 
 #endif
