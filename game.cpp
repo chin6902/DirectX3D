@@ -83,7 +83,7 @@ static constexpr float RIM_STRENGTH = 0.6f;
 static void EnterEndState(bool cleared);
 
 static int g_TextureID_Potion{ -1 };
-static float s;
+static float s{};
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();
