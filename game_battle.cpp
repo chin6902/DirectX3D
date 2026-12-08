@@ -11,6 +11,7 @@ LastUpdate : 2026/12/01
 #include "food_system.h"
 #include "AIService.h"		
 #include "BattleRules.h"
+#include "game_event.h"
 
 static const float BOSS_HP = 100.0f;
 static const float PLAYER_HP = 5.0f;	
@@ -80,6 +81,14 @@ static void TakeNewDishes()
 	}
 }
 
+static void DamagePlayer(float damage)
+{
+	if (g_Player.Damage(damage))
+	{
+		GameEvent_Post(kGameEvent_PlayerDeafeated);
+	}
+}
+
 void Battle_Initialize()
 {
 	g_Boss.Reset(BOSS_HP);
@@ -115,7 +124,7 @@ void Battle_Update(float delta_time)
 	if (g_OrderTime <= 0.0f)
 	{
 		const Order& order = GetOrder(g_OrderIndex);
-		g_Player.Damage(order.attack);
+		DamagePlayer(order.attack);
 		g_Message = "Time's up! The boss attacks you.";
 		NextOrder();
 	}
@@ -159,7 +168,10 @@ bool Battle_Serve(const int slots[], int count)
 
 	if (result.met)
 	{
-		g_Boss.Damage(result.damage);
+		if (g_Boss.Damage(result.damage))
+		{
+			GameEvent_Post(kGameEvent_BossDefeated);
+		}
 		NextOrder();
 	}
 	return true;
@@ -219,7 +231,7 @@ void Battle_DamagePlayer(float damage)
 {
 	if (Battle_IsWon())
 	{
-		return;		// the fight is over
+		return;		
 	}
-	g_Player.Damage(damage);
+	DamagePlayer(damage);
 }

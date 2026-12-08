@@ -45,6 +45,7 @@ LastUpdate : 2026/06/24
 #include "food_ui.h"	
 #include "game_battle.h"
 #include "battle_ui.h"
+#include "game_event.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
@@ -73,6 +74,8 @@ static float g_RunTime = 0.0f;
 static int   g_BgmId = -1;
 
 static constexpr float RIM_STRENGTH = 0.6f;
+
+static void EnterEndState(bool cleared);
 
 static int g_TextureID_Ground{ -1 };
 static int g_TextureID_Potion{ -1 };
@@ -111,12 +114,16 @@ void Game_Initialize()
 	Billboard_Initialize();
 	GamePlayerBullet_Initialize();
 	GameExplosion_Initialize();
-	EnemyManager_Initialize();
 
-	Light_Initialize();
+	GameEvent_Initialize();
+	GameEvent_Subscribe(kGameEvent_BossDefeated, []() {EnterEndState(true); });
+	GameEvent_Subscribe(kGameEvent_PlayerDeafeated, []() {EnterEndState(false); });
+
+	EnemyManager_Initialize();
 
 	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 5.0f });
 
+	Light_Initialize();
 	// --- UI ---
 	MouseUI_Initialize();
 	FoodUI_SetVisible(true);
@@ -144,6 +151,7 @@ void Game_Finalize()
 	MouseUI_Finalize();
 
 	EnemyManager_Finalize();
+	GameEvent_Finalize();
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
 	
@@ -166,11 +174,12 @@ void Game_Finalize()
 
 static void EnterEndState(bool cleared)
 {
+	if (g_GameState != STATE_PLAYING) { return; }
 	g_GameState = cleared ? STATE_GAMECLEAR : STATE_GAMEOVER;
 	g_EndTimer = cleared ? END_HOLD_CLEAR : END_HOLD_GAMEOVER;
 
 	GameAudio_StopMusic();
-	//Result_SetOutcome(cleared, 1, g_RunTime);
+	Result_SetOutcome(cleared, 1, g_RunTime);
 }
 
 static bool IsRunCleared()
@@ -207,7 +216,7 @@ void Game_Update(float delta_time)
 	{
 	case STATE_PLAYING:
 		g_RunTime += delta_time;
-
+		GameEvent_Dispatch();
 		// --- Bgm ---
 		GameAudio_UpdateMusic(delta_time);
 
@@ -215,15 +224,6 @@ void Game_Update(float delta_time)
 		GameMap_Update(delta_time);
 		GamePlayerBullet_Update(delta_time);
 		Battle_Update(delta_time);
-
-		if (IsRunCleared())
-		{
-			EnterEndState(true);
-		}
-		else if (Battle_IsLost())
-		{
-			EnterEndState(false);
-		}
 
 		// --- Player Update ---
 		// the free camera uses the same keys, so the player stands still while it is active

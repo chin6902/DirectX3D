@@ -14,6 +14,7 @@ LastUpdate : 2026/12/07
 #include "game_explosion.h"
 #include "game_player.h"
 #include "game_battle.h"
+#include "game_event.h"
 
 #ifdef _DEBUG
 #include "collision3d_debug.h"
@@ -53,6 +54,16 @@ public:
 EnemyBoss::EnemyBoss(const XMFLOAT3& position) : GameEnemy(position, BOSS_BODY_HP)
 {
 	m_Machine.ChangeState(std::make_unique<BossIdle>());
+
+	m_DefeatedListener = GameEvent_Subscribe(kGameEvent_BossDefeated, [this]()
+	{
+		m_Machine.ChangeState(std::make_unique<BossDefeated>());
+	});
+}
+
+EnemyBoss::~EnemyBoss()
+{
+	GameEvent_Unsubscribe(m_DefeatedListener);
 }
 
 bool EnemyBoss::LoadResources()
@@ -72,12 +83,6 @@ void EnemyBoss::UnloadResources()
 
 void EnemyBoss::Update(float delta_time)
 {
-	if (!m_Defeated && Battle_GetBossHealth().IsDead())
-	{
-		m_Defeated = true;
-		m_Machine.ChangeState(std::make_unique<BossDefeated>());
-	}
-
 	m_Machine.Update(delta_time);
 }
 

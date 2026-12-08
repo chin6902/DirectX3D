@@ -16,6 +16,7 @@ class EnemyBoss : public GameEnemy
 {
 public:
 	explicit EnemyBoss(const DirectX::XMFLOAT3& position);
+	~EnemyBoss();
 
 	static bool LoadResources();
 	static void UnloadResources();
@@ -39,7 +40,7 @@ private:
 	StateMachine<EnemyBoss> m_Machine{ *this };
 	float m_Angle{};
 	bool  m_Visible{ true };
-	bool  m_Defeated{ false };
+	int   m_DefeatedListener{ 0 };
 };
 
 #endif

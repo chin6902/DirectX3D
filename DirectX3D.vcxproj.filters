@@ -288,6 +288,9 @@
     <ClInclude Include="enemy_type.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="game_event.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -522,6 +525,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="enemy_boss.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="game_event.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

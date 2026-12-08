@@ -204,6 +204,7 @@
     <ClInclude Include="game_audio.h" />
     <ClInclude Include="game_battle.h" />
     <ClInclude Include="game_enemy.h" />
+    <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
     <ClInclude Include="game_object.h" />
@@ -289,6 +290,7 @@
     <ClCompile Include="game_audio.cpp" />
     <ClCompile Include="game_battle.cpp" />
     <ClCompile Include="game_enemy.cpp" />
+    <ClCompile Include="game_event.cpp" />
     <ClCompile Include="game_explosion.cpp" />
     <ClCompile Include="game_map.cpp" />
     <ClCompile Include="game_object.cpp" />
