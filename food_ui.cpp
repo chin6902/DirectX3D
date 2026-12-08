@@ -12,11 +12,14 @@ LastUpdate : 2026/11/21
 #include <cstdio>
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "food_system.h"
 #include "AIService.h"		
 
 static bool g_Visible = false;
 static bool g_FocusRequest = false;	
+static bool g_Open = false;
+static bool g_CloseRequest = false;
 static char g_Input[128] = "";	
 static int  g_LastStatus = 0;		
 
@@ -33,25 +36,6 @@ static void DrawTasteBar(const char* label, int value, const ImVec4& color)
 	ImGui::PushStyleColor(ImGuiCol_PlotHistogram, color);
 	ImGui::ProgressBar(value / 10.0f, ImVec2(ImGui::GetFontSize() * 6.0f, 0.0f), overlay);
 	ImGui::PopStyleColor();
-}
-
-static void DrawInput()
-{
-	if (g_FocusRequest)
-	{
-		ImGui::SetKeyboardFocusHere();		
-		g_FocusRequest = false;
-	}
-
-	ImGui::SetNextItemWidth(-1.0f);		
-	bool enterPressed = ImGui::InputTextWithHint("##food_input", "Type a dish, then press Enter",
-		g_Input, sizeof(g_Input), ImGuiInputTextFlags_EnterReturnsTrue);
-
-	if (enterPressed && g_Input[0] != '\0')
-	{
-		g_LastStatus = FoodSystem_Request(g_Input);
-		g_Input[0] = '\0';
-	}
 }
 
 static void DrawStatus()
@@ -130,6 +114,44 @@ static void DrawResult(const FoodResult& r)
 	}
 }
 
+static void DrawInput()
+{
+	if (g_CloseRequest)
+	{
+		// Take the keyboard away from the text box if it still has it.
+		// What was typed stays, so the player can finish it next time.
+		ImGui::ClearActiveID();
+		g_CloseRequest = false;
+	}
+
+	// Closed = greyed out, and a mouse click can't open it either.
+	ImGui::BeginDisabled(!g_Open);
+
+	if (g_FocusRequest)
+	{
+		ImGui::SetKeyboardFocusHere();
+		g_FocusRequest = false;
+	}
+
+	ImGui::SetNextItemWidth(-1.0f);
+	bool enterPressed = ImGui::InputTextWithHint("##food_input", "Type a dish, then press Enter",
+		g_Input, sizeof(g_Input), ImGuiInputTextFlags_EnterReturnsTrue);
+
+	// The box stopped being typed in this frame: Enter, Esc, or a click elsewhere.
+	if (ImGui::IsItemDeactivated())
+	{
+		g_Open = false;
+	}
+
+	ImGui::EndDisabled();
+
+	if (enterPressed && g_Input[0] != '\0')
+	{
+		g_LastStatus = FoodSystem_Request(g_Input);
+		g_Input[0] = '\0';
+	}
+}
+
 void FoodUI_Draw()
 {
 	if (!g_Visible)
@@ -138,12 +160,6 @@ void FoodUI_Draw()
 	}
 
 	ImGuiIO& io = ImGui::GetIO();
-
-	// Enter starts typing, but only when no text box is in use already
-	if (!io.WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)))
-	{
-		g_FocusRequest = true;
-	}
 
 	const float font = ImGui::GetFontSize();
 	ImGui::SetNextWindowPos(ImVec2(font, io.DisplaySize.y - font * 23.0f), ImGuiCond_FirstUseEver);
@@ -166,6 +182,24 @@ void FoodUI_Draw()
 		}
 	}
 	ImGui::End();		
+}
+
+void FoodUI_Open()
+{
+	g_Open = true;
+	g_FocusRequest = true;
+}
+
+void FoodUI_Close()
+{
+	g_Open = false;
+	g_FocusRequest = false;
+	g_CloseRequest = true;	// done in DrawInput, inside the ImGui frame
+}
+
+bool FoodUI_IsOpen()
+{
+	return g_Open;
 }
 
 #else 

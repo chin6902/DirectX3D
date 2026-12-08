@@ -13,7 +13,7 @@ LastUpdate : 2026/12/01
 #include "BattleRules.h"
 #include "game_event.h"
 
-static const float BOSS_HP = 100.0f;
+static const float BOSS_HP = 10.0f;
 static const float PLAYER_HP = 5.0f;	
 
 static Health g_Boss;

@@ -164,6 +164,7 @@
     <ClInclude Include="camera.h" />
     <ClInclude Include="camera_free.h" />
     <ClInclude Include="camera_manager.h" />
+    <ClInclude Include="circle_shadow.h" />
     <ClInclude Include="collision.h" />
     <ClInclude Include="collision3d_debug.h" />
     <ClInclude Include="collision_debug.h" />
@@ -207,6 +208,7 @@
     <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
+    <ClInclude Include="game_mode.h" />
     <ClInclude Include="game_object.h" />
     <ClInclude Include="game_player.h" />
     <ClInclude Include="game_playerBullet.h" />
@@ -255,6 +257,7 @@
     <ClCompile Include="camera.cpp" />
     <ClCompile Include="camera_free.cpp" />
     <ClCompile Include="camera_manager.cpp" />
+    <ClCompile Include="circle_shadow.cpp" />
     <ClCompile Include="collision.cpp" />
     <ClCompile Include="collision3d_debug.cpp" />
     <ClCompile Include="collision_debug.cpp" />
@@ -293,6 +296,7 @@
     <ClCompile Include="game_event.cpp" />
     <ClCompile Include="game_explosion.cpp" />
     <ClCompile Include="game_map.cpp" />
+    <ClCompile Include="game_mode.cpp" />
     <ClCompile Include="game_object.cpp" />
     <ClCompile Include="game_player.cpp" />
     <ClCompile Include="game_playerBullet.cpp" />

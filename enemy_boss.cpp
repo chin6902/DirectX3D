@@ -117,7 +117,7 @@ void EnemyBoss::Draw() const
 
 	XMMATRIX w =
 		XMMatrixTranslation(-c.x, aabb.GetHalfHeight() - c.y, -c.z) *
-		XMMatrixRotationY(m_Angle) *
+		XMMatrixRotationY(m_Angle - XM_PI) *
 		XMMatrixTranslation(m_Position.x, m_Position.y, m_Position.z);
 
 	ModelDraw(s_pModel, w);

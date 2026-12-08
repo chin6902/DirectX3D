@@ -1,0 +1,29 @@
+/*============================================================================
+Contents   :  [player_mode.h]
+              
+Author     : Chin Qing You
+LastUpdate : 2026/12/08
+-----------------------------------------------------------------------------
+
+============================================================================*/
+#ifndef _H
+#define _H
+
+enum InputMode
+{
+    kInput_Explore,
+    kInput_Focus,
+    kInput_Cooking,
+    kInput_Max,
+};
+
+void PlayerMode_Initialize();
+void PlayerMode_Finalize();
+
+void PlayerMode_Update(float real_delta_time);
+
+InputMode PlayerMode_Get();
+float PlayerMode_GetFocusGauge();
+bool  PlayerMode_CanFocus();
+
+#endif

@@ -13,4 +13,8 @@ void FoodUI_SetVisible(bool visible);
 
 void FoodUI_Draw();
 
+void FoodUI_Open();		
+void FoodUI_Close();	
+bool FoodUI_IsOpen();
+
 #endif 

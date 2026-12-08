@@ -26,10 +26,10 @@ struct Vertex
 
 struct BillboardEntry
 {
-	int texture_id;
-	XMFLOAT3 position;
+	int texture_id{-1};
+	XMFLOAT3 position{};
 	BillboardDrawParams params;
-	float depth;      // how far in front of the camera, filled in at flush
+	float depth{};      // how far in front of the camera, filled in at flush
 };
 
 static constexpr int NUM_VERTEX{ 4 };

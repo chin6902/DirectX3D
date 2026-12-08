@@ -40,6 +40,7 @@ LastUpdate : 2026/06/24
 #include "cube.h"
 
 #include "billboard.h"
+#include "circle_shadow.h"
 
 #include "game_player.h"
 #include "food_ui.h"	
@@ -69,7 +70,7 @@ static bool g_RunStarted = false;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;
-static float g_EndTimer = 0.0f;
+static float g_EndTimer = 1.5f;
 static float g_RunTime = 0.0f;
 static int   g_BgmId = -1;
 
@@ -77,8 +78,8 @@ static constexpr float RIM_STRENGTH = 0.6f;
 
 static void EnterEndState(bool cleared);
 
-static int g_TextureID_Ground{ -1 };
 static int g_TextureID_Potion{ -1 };
+static float s;
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();
@@ -93,7 +94,6 @@ void Game_Initialize()
 	g_RunTime = 0.0f;
 	g_RunStarted = false;
 
-	g_TextureID_Ground = Texture_Load(L"assets/textures/stone.png", true);
 	g_TextureID_Potion = Texture_Load(L"assets/textures/potion.png", true);
 
 	ShaderConstant_Get3D().Initialize();
@@ -123,6 +123,7 @@ void Game_Initialize()
 
 	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 5.0f });
 
+	CircleShadow_Initialize();
 	Light_Initialize();
 	// --- UI ---
 	MouseUI_Initialize();
@@ -155,6 +156,7 @@ void Game_Finalize()
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
 	
+	CircleShadow_Finalize();
 	Light_Finalize();
 	Billboard_Finalize();
 	Grid_Finalize();	
@@ -164,7 +166,7 @@ void Game_Finalize()
 	CameraManager_SetActive(nullptr);
 	GamePlayer_Finalize();
 
-	Texture_Release(g_TextureID_Ground);
+	Texture_Release("Ground");
 	Texture_Release(g_TextureID_Potion);
 
 	GameText_Finalize();
@@ -180,11 +182,6 @@ static void EnterEndState(bool cleared)
 
 	GameAudio_StopMusic();
 	Result_SetOutcome(cleared, 1, g_RunTime);
-}
-
-static bool IsRunCleared()
-{
-	return Battle_IsWon();
 }
 
 static void UpdateEndHold(float delta_time)
@@ -210,7 +207,7 @@ void Game_Update(float delta_time)
 		else if (g_GameState == STATE_PAUSE) { g_GameState = STATE_PLAYING; }
 	}
 
-	DebugMode_Update();   // F1: debug view, F2: free camera (only in debug view)
+	DebugMode_Update();   // F1: debug view, F2: free camera (in debug view)
 
 	switch (g_GameState)
 	{
@@ -226,12 +223,11 @@ void Game_Update(float delta_time)
 		Battle_Update(delta_time);
 
 		// --- Player Update ---
-		// the free camera uses the same keys, so the player stands still while it is active
 		if (!DebugMode_IsFreeCamera())
 		{
 			GamePlayer_Update(delta_time);
 		}
-
+		s = 3.0f * (1.0f - std::min(GamePlayer_GetPosition().y / 4.0f, 0.85f));
 		// --- Enemy Update ---
 		EnemyManager_Update(delta_time);
 
@@ -285,6 +281,7 @@ void Game_Update(float delta_time)
 
 	case STATE_GAMEOVER:
 	case STATE_GAMECLEAR:
+		GameExplosion_Update(delta_time);
 		UpdateEndHold(delta_time);
 		break;
 	}
@@ -309,7 +306,9 @@ void Game_Draw()
 	Light_SetDirectionalLight({ -0.5f, -0.8f, 1.0f }, { 0.8f, 0.8f, 0.8f, 1.0f }, { 0.4f, 0.4f, 0.4f, 1.0f });
 
 	Sampler_SetFilter(kSamplerFilter_Anisotropic);
-	Texture_SetTexture(g_TextureID_Ground);
+
+	Texture_Load("Ground", L"assets/textures/stone.png", true);
+	Texture_SetTexture("Ground");
 
 	MeshField_Draw();
 	GameMap_Draw();
@@ -326,6 +325,8 @@ void Game_Draw()
 	Grid_Draw();
 
 	// --- transparent 3D (after all opaque) ---
+	// needs rework(very simple one for now which is not visually appealing)
+	CircleShadow_Draw({ GamePlayer_GetPosition().x, 0.0f, GamePlayer_GetPosition().z }, XMFLOAT2({s,s}));
 
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();	
