@@ -17,7 +17,7 @@ LastUpdate : 2026/12/01
 #include "BattleRules.h"
 #include "enemy_manager.h"
 #include "game_enemy.h"
-#include "game_mode.h"
+#include "player_mode.h"
 
 static bool g_Visible = false;
 static bool g_Selected[INVENTORY_SIZE] = {};

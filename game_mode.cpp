@@ -6,7 +6,7 @@ LastUpdate : 2026/12/08
 -----------------------------------------------------------------------------
 
 ============================================================================*/
-#include "game_mode.h"
+#include "player_mode.h"
 #include "game_time.h"
 #include "input_keyboard.h"
 #include "food_ui.h"

@@ -208,7 +208,7 @@
     <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
-    <ClInclude Include="game_mode.h" />
+    <ClInclude Include="player_mode.h" />
     <ClInclude Include="game_object.h" />
     <ClInclude Include="game_player.h" />
     <ClInclude Include="game_playerBullet.h" />

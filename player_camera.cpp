@@ -51,6 +51,31 @@ XMFLOAT3 PlayerCamera::GetGroundRight() const
 	return right;
 }
 
+void PlayerCamera::TurnTowards(const XMFLOAT3& point, float turn_speed, float delta_time)
+{
+	const float dx = point.x - m_Target.x;
+	const float dz = point.z - m_Target.z;
+	if (dx * dx + dz * dz < 0.0001f)
+	{
+		return;
+	}
+
+	const float target_angle = atan2f(dx, dz);
+
+	float diff = target_angle - m_AngleY;
+	diff = atan2f(sinf(diff), cosf(diff));
+
+	const float step = turn_speed * delta_time;
+	if (fabsf(diff) <= step)
+	{
+		m_AngleY = target_angle;
+	}
+	else
+	{
+		m_AngleY += (diff > 0.0f) ? step : -step;
+	}
+}
+
 static PlayerCamera g_PlayerCamera;
 
 PlayerCamera& PlayerCamera_Get()

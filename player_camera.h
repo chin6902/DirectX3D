@@ -24,6 +24,8 @@ public:
 	DirectX::XMFLOAT3 GetGroundFront() const;
 	DirectX::XMFLOAT3 GetGroundRight() const;
 
+	void TurnTowards(const DirectX::XMFLOAT3& point, float turn_speed, float delta_time);
+
 private:
 	DirectX::XMFLOAT3 m_Target{};
 	float m_Length{ 9.0f };    // distance from the target

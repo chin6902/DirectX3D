@@ -291,7 +291,7 @@
     <ClInclude Include="game_event.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="game_mode.h">
+    <ClInclude Include="player_mode.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="circle_shadow.h">

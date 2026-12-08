@@ -43,10 +43,12 @@ LastUpdate : 2026/06/24
 #include "circle_shadow.h"
 
 #include "game_player.h"
+#include "player_mode.h"
 #include "food_ui.h"	
-#include "game_battle.h"
 #include "battle_ui.h"
 #include "game_event.h"
+#include "game_battle.h"
+#include "game_time.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
@@ -67,6 +69,8 @@ enum State
 static constexpr float END_HOLD_GAMEOVER = 1.40f;
 static constexpr float END_HOLD_CLEAR = 2.00f;
 static bool g_RunStarted = false;
+
+static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;
@@ -212,32 +216,58 @@ void Game_Update(float delta_time)
 	switch (g_GameState)
 	{
 	case STATE_PLAYING:
+	{
 		g_RunTime += delta_time;
+
+		PlayerMode_Update(delta_time);
+		const float world_dt = GameTime_Scale(delta_time);
+
 		GameEvent_Dispatch();
 		// --- Bgm ---
 		GameAudio_UpdateMusic(delta_time);
 
 		// --- Game Update ---
-		GameMap_Update(delta_time);
-		GamePlayerBullet_Update(delta_time);
-		Battle_Update(delta_time);
+		GameMap_Update(world_dt);
+		GamePlayerBullet_Update(world_dt);
+		Battle_Update(world_dt);
 
 		// --- Player Update ---
 		if (!DebugMode_IsFreeCamera())
 		{
-			GamePlayer_Update(delta_time);
+			GamePlayer_Update(world_dt);
 		}
 		s = 3.0f * (1.0f - std::min(GamePlayer_GetPosition().y / 4.0f, 0.85f));
 		// --- Enemy Update ---
-		EnemyManager_Update(delta_time);
+		EnemyManager_Update(world_dt);
 
-		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_Q))
+		// --- Camera ---
+		const bool exploring = (PlayerMode_Get() == kInput_Explore);
+		if (exploring && !DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_Q))
 		{
 			PlayerCamera_Get().Orbit(-XM_PI * delta_time);
 		}
-		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_E))
+		if (exploring && !DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_E))
 		{
 			PlayerCamera_Get().Orbit(XM_PI * delta_time);
+		}
+
+		GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
+		if (!exploring && boss)
+		{
+			PlayerCamera_Get().TurnTowards(boss->GetPosition(), FOCUS_CAMERA_TURN_SPEED, delta_time);
+		}
+
+		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
+		{
+			XMVECTOR front = XMLoadFloat3(&GamePlayer_GetFrontVector());
+			XMVECTOR spawn = XMLoadFloat3(&GamePlayer_GetAABB().GetCenter());
+			spawn += front * 0.8f;
+
+			XMFLOAT3 spawnPos, dir;
+			XMStoreFloat3(&spawnPos, spawn);
+			XMStoreFloat3(&dir, front);
+
+			GamePlayerBullet_Fire(spawnPos, dir);
 		}
 		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
 		{
@@ -253,7 +283,7 @@ void Game_Update(float delta_time)
 		}
 
 		PlayerCamera_Get().SetTargetPosition(GamePlayer_GetPosition());
-		PlayerCamera_Get().Update(delta_time);
+		PlayerCamera_Get().Update(world_dt);
 
 		// --- collision check ---
 		Collision_BulletsVsEnemies();
@@ -263,7 +293,7 @@ void Game_Update(float delta_time)
 
 		GamePlayerBullet_CleanUp();
 		EnemyManager_CleanUp();
-		GameExplosion_Update(delta_time);
+		GameExplosion_Update(world_dt);
 
 		// --- UI ---
 
@@ -272,7 +302,7 @@ void Game_Update(float delta_time)
 			g_RunStarted = true;
 		}
 		break;
-
+	}
 	case STATE_PAUSE:
 		break;
 
@@ -290,6 +320,7 @@ void Game_Update(float delta_time)
 	{
 		FreeCamera_Get().Update(delta_time);
 	}
+
 	CameraManager_Apply();   // active camera -> shaders + billboards
 
 	if (g_IsChangeScene && Fade_IsFinished())
@@ -325,7 +356,9 @@ void Game_Draw()
 	Grid_Draw();
 
 	// --- transparent 3D (after all opaque) ---
-	// needs rework(very simple one for now which is not visually appealing)
+	// needs rework
+	// (very simple one for now which is not visually appealing and
+	// is now stick to the ground need when on top of standable objects)
 	CircleShadow_Draw({ GamePlayer_GetPosition().x, 0.0f, GamePlayer_GetPosition().z }, XMFLOAT2({s,s}));
 
 	GamePlayerBullet_Draw();
