@@ -10,9 +10,7 @@ LastUpdate : 2026/11/23
 #define GAME_BATTLE_H
 
 #include "health.h"
-
-struct FoodData;	
-struct Order;		
+#include "BattleRules.h"		
 
 const int INVENTORY_SIZE = 5;
 
@@ -25,6 +23,11 @@ bool Battle_Serve(const int slots[], int count);
 
 bool Battle_IsWon();		// boss HP 0
 bool Battle_IsLost();		// player HP 0
+
+bool Battle_AddDish(const FoodData& food, CookQuality quality);
+
+CookQuality Battle_GetSlotQuality(int slot);
+void Battle_SetMessage(const char* message);
 
 const Order&	Battle_GetOrder();
 int				Battle_GetOrderNumber();		

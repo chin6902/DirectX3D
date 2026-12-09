@@ -1,3 +1,11 @@
+/*============================================================================
+Contents   :  [BattleRules.h]
+              
+Author     : Chin Qing You
+LastUpdate : 2026/12/09
+-----------------------------------------------------------------------------
+
+============================================================================*/
 #ifndef BATTLE_RULES_H
 #define BATTLE_RULES_H
 
@@ -17,6 +25,14 @@ enum TasteIndex
 struct Taste
 {
 	int value[TASTE_COUNT]{}; 
+};
+
+enum CookQuality
+{
+	kCook_Burnt,
+	kCook_Good,
+	kCook_Perfect,
+	kCook_Max,
 };
 
 struct Order
@@ -43,6 +59,11 @@ const char* TasteName(int taste);
 
 int OrderCount();
 const Order& GetOrder(int index);
+
+float CookMultiplier(CookQuality quality);
+const char* CookQualityName(CookQuality quality);
+
+int StrongestTaste(const FoodData& food);
 
 Taste TasteOf(const FoodData& food);
 Taste AddTaste(const FoodData* foods[], int count);

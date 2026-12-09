@@ -18,6 +18,19 @@ static const Tier kTiers[] =
 	{ "signature",  1.5f },
 };
 
+struct CookRow
+{
+	const char* name;
+	float multiplier;
+};
+
+static const CookRow kCookRows[kCook_Max]
+{
+	{ "burnt",   0.5f },
+	{ "good",    1.0f },
+	{ "perfect", 1.2f },
+};
+
 static const Order kOrders[] =
 {
     // sweet salty sour spicy   ingredient   cuisine             seconds damage attack
@@ -61,6 +74,42 @@ const Order& GetOrder(int index)
 	}
 
 	return kOrders[index];
+}
+
+float CookMultiplier(CookQuality quality)
+{
+	if (quality < 0 || quality >= kCook_Max)
+	{
+		return 1.0f;
+	}
+
+	return kCookRows[quality].multiplier;
+}
+
+const char* CookQualityName(CookQuality quality)
+{
+	if (quality < 0 || quality >= kCook_Max)
+	{
+		return "?";
+	}
+
+	return kCookRows[quality].name;
+}
+
+int StrongestTaste(const FoodData& food)
+{
+	const Taste t = TasteOf(food);
+	int best = 1;
+	int bestValue = 0;
+	for (int i = 0; i < TASTE_COUNT; i++)
+	{
+		if (t.value[i] > bestValue)
+		{
+			best = i;
+			bestValue = t.value[i];
+		}
+	}
+	return best;
 }
 
 Taste TasteOf(const FoodData& food)

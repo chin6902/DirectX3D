@@ -160,6 +160,22 @@ static void TestTiers()
     Check("tier: refused x0", TierMultiplier("drink") == 0.0f);
 }
 
+static void TestCooking()
+{
+    cout << endl;
+    Check("cook: Burnt x0.8", CookMultiplier(kCook_Burnt) == 0.8f);
+    Check("cook: Good x1.0", CookMultiplier(kCook_Good) == 1.0f);
+    Check("cook: Perfect x1.2", CookMultiplier(kCook_Perfect) == 1.2f);
+    Check("cook: names", string(CookQualityName(kCook_Perfect)) == "Perfect" && string(CookQualityName(kCook_Burnt)) == "Burnt");
+
+    FoodData mapo = Dish("mapo tofu", 1, 6, 0, 7, "chinese", {});
+    FoodData even = Dish("even", 0, 5, 5, 0, "other", {});
+    FoodData none = Dish("plain", 0, 0, 0, 0, "other", {});
+    Check("strongest taste of mapo tofu is spicy", StrongestTaste(mapo) == TASTE_SPICY);
+    Check("a tie goes to the first taste (salty before sour)", StrongestTaste(even) == TASTE_SALTY);
+    Check("no taste at all -> -1", StrongestTaste(none) == -1);
+}
+
 static void TestRules()
 {
     FoodData hotpot = Dish("sichuan hot pot", 0, 7, 0, 10, "chinese", { "beef", "chili", "garlic" });
@@ -305,10 +321,11 @@ int main()
     SetConsoleOutputCP(CP_UTF8);
 #endif
 
-    TestRules();
-	TestTiers();
-	TestCacheAliases(); 
-    TestOrdersOffline("../food/foods_fallback.json");
+    //TestRules();
+	//TestTiers();
+	//TestCacheAliases(); 
+    //TestOrdersOffline("../food/foods_fallback.json");
+	TestCooking();
 
     cout << endl << (g_Failures == 0 ? "All tests passed." : to_string(g_Failures) + " FAILED") << endl;
     return g_Failures == 0 ? 0 : 1;

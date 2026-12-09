@@ -8,8 +8,7 @@ LastUpdate : 2026/12/01
 ============================================================================*/
 #include "game_battle.h"
 
-#include "food_system.h"
-#include "AIService.h"		
+#include "FoodData.h"
 #include "BattleRules.h"
 #include "game_event.h"
 
@@ -26,7 +25,8 @@ static float g_OrderTime = 0.0f;	// seconds left
 static FoodData g_Slots[INVENTORY_SIZE];
 static bool     g_SlotUsed[INVENTORY_SIZE] = {};
 
-static int    g_LastResultId = 0;	
+static CookQuality g_SlotQuality[INVENTORY_SIZE] = {};
+
 static string g_Message;
 
 static void StartOrder(int index)
@@ -54,33 +54,6 @@ static int FindFreeSlot()
 	return -1;
 }
 
-static void TakeNewDishes()
-{
-	for (int i = FoodSystem_GetResultCount() - 1; i >= 0; i--)
-	{
-		const FoodResult& r = FoodSystem_GetResult(i);
-		if (r.id <= g_LastResultId)
-		{
-			continue; // already processed
-		}
-		g_LastResultId = r.id;
-
-		if (!r.food.isFood)
-		{
-			continue;
-		}
-
-		int slot = FindFreeSlot();	
-		if (slot < 0)
-		{
-			continue;
-		}
-
-		g_Slots[slot] = r.food;
-		g_SlotUsed[slot] = true;
-	}
-}
-
 static void DamagePlayer(float damage)
 {
 	if (g_Player.Damage(damage))
@@ -102,7 +75,6 @@ void Battle_Initialize()
 		g_SlotUsed[i] = false;
 	}
 
-	g_LastResultId = (FoodSystem_GetResultCount() > 0) ? FoodSystem_GetResult(0).id : 0;
 	g_Message.clear();
 }
 
@@ -117,8 +89,6 @@ void Battle_Update(float delta_time)
 	{
 		return;
 	}
-
-	TakeNewDishes();
 
 	g_OrderTime -= delta_time;
 	if (g_OrderTime <= 0.0f)
@@ -177,6 +147,19 @@ bool Battle_Serve(const int slots[], int count)
 	return true;
 }
 
+bool Battle_AddDish(const FoodData& food, CookQuality quality)
+{
+	const int slot = FindFreeSlot();
+	if (slot < 0)
+	{
+		return false;
+	}
+	g_Slots[slot] = food;
+	g_SlotQuality[slot] = quality;
+	g_SlotUsed[slot] = true;
+	return true;
+}
+
 bool Battle_IsWon()
 {
     return g_Boss.IsDead();
@@ -185,6 +168,16 @@ bool Battle_IsWon()
 bool Battle_IsLost()
 {
     return g_Player.IsDead();
+}
+
+CookQuality Battle_GetSlotQuality(int slot)
+{
+	return g_SlotQuality[slot];
+}
+
+void Battle_SetMessage(const char* message)
+{
+	g_Message = message;
 }
 
 const Order& Battle_GetOrder()

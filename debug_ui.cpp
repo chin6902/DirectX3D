@@ -60,7 +60,8 @@ static void SetImeData(ImGuiContext* ctx, ImGuiViewport* viewport, ImGuiPlatform
 	HWND hwnd = (HWND)viewport->PlatformHandleRaw;
 	if (hwnd)
 	{
-		#pragma warning(suppress: 6387)::ImmAssociateContextEx(hwnd, nullptr, data->WantVisible ? IACE_DEFAULT : 0);
+		#pragma warning(suppress: 6387)
+		::ImmAssociateContextEx(hwnd, nullptr, data->WantVisible ? IACE_DEFAULT : 0);
 	}
 	if (g_DefaultSetImeData)
 	{
