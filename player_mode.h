@@ -25,5 +25,6 @@ void PlayerMode_Update(float real_delta_time);
 InputMode PlayerMode_Get();
 float PlayerMode_GetFocusGauge();
 bool  PlayerMode_CanFocus();
+bool  PlayerMode_IsMouseLook();
 
 #endif

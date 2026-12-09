@@ -8,6 +8,7 @@ LastUpdate : 2026/06/24
 ============================================================================*/
 #include "game.h"
 #include "input_keyboard.h"
+#include "input_mouse.h"
 #include "texture.h"
 #include "sprite.h"
 #include "config.h"
@@ -71,6 +72,7 @@ static constexpr float END_HOLD_CLEAR = 2.00f;
 static bool g_RunStarted = false;
 
 static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
+static constexpr float MOUSE_LOOK_SPEED = 0.0035f;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;
@@ -247,6 +249,12 @@ void Game_Update(float delta_time)
 
 		// --- Camera ---
 		const bool exploring = (PlayerMode_Get() == kInput_Explore);
+
+		if (PlayerMode_IsMouseLook() && !DebugMode_IsFreeCamera())
+		{
+			PlayerCamera_Get().Orbit(InputMouse_GetX() * MOUSE_LOOK_SPEED);
+			PlayerCamera_Get().Tilt(InputMouse_GetY() * MOUSE_LOOK_SPEED);
+		}
 		if (exploring && !DebugMode_IsFreeCamera() && InputKeyboard_IsPress(KK_Q))
 		{
 			PlayerCamera_Get().Orbit(-XM_PI * delta_time);

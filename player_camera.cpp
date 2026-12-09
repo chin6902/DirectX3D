@@ -6,6 +6,7 @@ LastUpdate : 2026/11/30
 -----------------------------------------------------------------------------
 
 ============================================================================*/
+#include <algorithm>
 #include "player_camera.h"
 
 using namespace DirectX;
@@ -74,6 +75,13 @@ void PlayerCamera::TurnTowards(const XMFLOAT3& point, float turn_speed, float de
 	{
 		m_AngleY += (diff > 0.0f) ? step : -step;
 	}
+}
+
+void PlayerCamera::Tilt(float rotation_angle)
+{
+	static const float MIN_TILT = XMConvertToRadians(5.0f);
+	static const float MAX_TILT = XMConvertToRadians(60.0f);
+	m_AngleX = std::clamp(m_AngleX + rotation_angle, MIN_TILT, MAX_TILT);
 }
 
 static PlayerCamera g_PlayerCamera;

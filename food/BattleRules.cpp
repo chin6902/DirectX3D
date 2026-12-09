@@ -1,3 +1,11 @@
+/*============================================================================
+Contents   :  [BattleRules.cpp]
+
+Author     : Chin Qing You
+LastUpdate : 2026/12/09
+-----------------------------------------------------------------------------
+
+============================================================================*/
 #include <cstdio>
 
 #include "BattleRules.h"
@@ -26,9 +34,9 @@ struct CookRow
 
 static const CookRow kCookRows[kCook_Max]
 {
-	{ "burnt",   0.5f },
-	{ "good",    1.0f },
-	{ "perfect", 1.2f },
+	{ "Burnt",   0.8f },
+	{ "Good",    1.0f },
+	{ "Perfect", 1.2f },
 };
 
 static const Order kOrders[] =
@@ -99,7 +107,7 @@ const char* CookQualityName(CookQuality quality)
 int StrongestTaste(const FoodData& food)
 {
 	const Taste t = TasteOf(food);
-	int best = 1;
+	int best = -1;
 	int bestValue = 0;
 	for (int i = 0; i < TASTE_COUNT; i++)
 	{

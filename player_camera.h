@@ -25,6 +25,7 @@ public:
 	DirectX::XMFLOAT3 GetGroundRight() const;
 
 	void TurnTowards(const DirectX::XMFLOAT3& point, float turn_speed, float delta_time);
+	void Tilt(float rotation_angle);
 
 private:
 	DirectX::XMFLOAT3 m_Target{};

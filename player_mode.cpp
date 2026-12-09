@@ -11,6 +11,7 @@ LastUpdate : 2026/12/08
 #include "player_mode.h"
 #include "game_time.h"
 #include "input_keyboard.h"
+#include "input_mouse.h"
 #include "food_ui.h"
 
 static constexpr float FOCUS_SECONDS = 8.0f;
@@ -20,11 +21,22 @@ static constexpr float FOCUS_MIN_START = 0.25f;
 static const float kModeTimeScale[kInput_Max] = {
 	1.0f,   // kInput_Explore
 	0.2f,   // kInput_Focus
-	0.2f,   // kInput_Cooking
+	1.0f,   // kInput_Cooking
 };
 
 static InputMode g_Mode = kInput_Explore;
 static float g_Gauge = 1.0f;
+static bool g_MouseLook = false;
+
+static void UpdateMouseMode()
+{
+	const bool want = (g_Mode == kInput_Explore) && !InputKeyboard_IsPress(KK_LEFTALT);
+	if (want != g_MouseLook)
+	{
+		g_MouseLook = want;
+		InputMouse_SetMode(want ? MOUSE_POSITION_MODE_RELATIVE : MOUSE_POSITION_MODE_ABSOLUTE);
+	}
+}
 
 static void SetMode(InputMode mode)
 {
@@ -35,12 +47,15 @@ static void SetMode(InputMode mode)
 void PlayerMode_Initialize()
 {
 	g_Gauge = 1.0f;
+	g_MouseLook = false;
 	SetMode(kInput_Explore);
 }
 
 void PlayerMode_Finalize()
 {
 	GameTime_SetScale(1.0f);
+	InputMouse_SetMode(MOUSE_POSITION_MODE_ABSOLUTE);
+	g_MouseLook = false;
 }
 
 void PlayerMode_Update(float real_delta_time)
@@ -76,6 +91,8 @@ void PlayerMode_Update(float real_delta_time)
 	default:
 		break;
 	}
+
+	UpdateMouseMode();
 }
 
 InputMode PlayerMode_Get()
@@ -91,4 +108,9 @@ float PlayerMode_GetFocusGauge()
 bool PlayerMode_CanFocus()
 {
 	return g_Gauge >= FOCUS_MIN_START;
+}
+
+bool PlayerMode_IsMouseLook()
+{
+	return g_MouseLook;
 }
