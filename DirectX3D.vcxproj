@@ -169,6 +169,9 @@
     <ClInclude Include="collision3d_debug.h" />
     <ClInclude Include="collision_debug.h" />
     <ClInclude Include="config.h" />
+    <ClInclude Include="cooking.h" />
+    <ClInclude Include="cooking_canvas.h" />
+    <ClInclude Include="cooking_game.h" />
     <ClInclude Include="cube.h" />
     <ClInclude Include="debug_mode.h" />
     <ClInclude Include="debug_ostream.h" />
@@ -261,6 +264,9 @@
     <ClCompile Include="collision.cpp" />
     <ClCompile Include="collision3d_debug.cpp" />
     <ClCompile Include="collision_debug.cpp" />
+    <ClCompile Include="cooking.cpp" />
+    <ClCompile Include="cooking_canvas.cpp" />
+    <ClCompile Include="cooking_game.cpp" />
     <ClCompile Include="cube.cpp" />
     <ClCompile Include="debug_mode.cpp" />
     <ClCompile Include="debug_text.cpp" />

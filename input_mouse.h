@@ -57,4 +57,6 @@ void InputMouse_SetMode(Mouse_PositionMode mode);
 // マウスカーソルの表示 / 非表示を設定
 void InputMouse_SetVisible(bool visible);
 
+bool InputMouse_IsRelative(void);
+
 #endif // INPUT_MOUSE_H

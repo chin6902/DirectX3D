@@ -1,0 +1,254 @@
+/*============================================================================
+Contents   :  [cooking_game.cpp]
+
+Author     : Chin Qing You
+LastUpdate : 2026/12/10
+-----------------------------------------------------------------------------
+
+============================================================================*/
+#include <random>
+#include "cooking_game.h"
+#include "cooking_canvas.h"
+#include "FoodData.h"
+
+static std::mt19937 g_Random{ std::random_device{}() };
+
+static float RandomRange(float lo, float hi)
+{
+	std::uniform_real_distribution<float> dist(lo, hi);
+	return dist(g_Random);
+}
+
+static float Clamp01(float v)
+{
+	return std::clamp(v, 0.0f, 1.0f);
+}
+
+static constexpr float PI = 3.14159265f;
+
+static const CanvasColor kWhite = { 240, 240, 240 };
+static const CanvasColor kGrey = { 120, 120, 120 };
+static const CanvasColor kDark = { 50, 50, 55 };
+static const CanvasColor kGold = { 255, 210, 80 };
+static const CanvasColor kGreen = { 110, 210, 110 };
+static const CanvasColor kRed = { 230, 90, 70 };
+static const CanvasColor kBlue = { 120, 180, 255 };
+
+class ChopPrep : public CookingGame
+{
+	static constexpr float KNIFE_X   = 200.0f;
+	static constexpr float VEG_Y     = 200.0f;
+	static constexpr float SPEED     = 140.0f;
+	static constexpr float GAP	     = 70.0f;
+	static constexpr float PERFECT   = 6.0f;
+	static constexpr float GOOD      = 16.0f;
+	static constexpr int   MIN_CHOPS = 2;
+
+	float m_Offset = 0.0f;
+	float m_Points = 0.0f;
+	float m_KnifeTimer = 0.0f;
+	int m_Chops = 0;
+	const char* m_Last = "";
+
+	float DistanceToLine() const
+	{
+		const float phase = fmodf(m_Offset, GAP);
+		return std::min(phase, GAP - phase);
+	}
+
+public:
+	void Update(float dt, const CookingInput& input) override
+	{
+		m_Offset += SPEED * dt;
+		m_KnifeTimer -= dt;
+		if (input.pressed)
+		{
+			const float d = DistanceToLine();
+			float points = 0.15f;
+			m_Last = "Uneven";
+			if (d <= PERFECT)
+			{
+				points = 1.0f;
+				m_Last = "Perfect!";
+			}
+			else if (d <= GOOD)
+			{
+				points = 0.5f;
+				m_Last = "Good";
+			}
+			m_Points += points;
+			m_Chops++;
+			m_KnifeTimer = 0.12f;
+		}
+	};
+
+	void Draw() const override
+	{
+		// The vegetable: a long carrot with cut lines moving left.
+		Canvas_Box(200.0f, VEG_Y, 380.0f, 44.0f, 0.0f, { 240, 140, 50 });
+		const float phase = fmodf(m_Offset, GAP);
+		for (float x = KNIFE_X - phase - GAP * 3; x < 400.0f; x += GAP)
+		{
+			if (x > 10.0f && x < 390.0f)
+			{
+				Canvas_Line(x, VEG_Y - 22.0f, x, VEG_Y + 22.0f, { 150, 70, 20 }, 2.0f);
+			}
+		}
+		// The knife: up, or down for a moment after a click.
+		const float bladeBottom = (m_KnifeTimer > 0.0f) ? VEG_Y + 24.0f : VEG_Y - 34.0f;
+		Canvas_Box(KNIFE_X, bladeBottom - 40.0f, 10.0f, 80.0f, 0.0f, kWhite);
+		Canvas_Box(KNIFE_X, bladeBottom - 92.0f, 18.0f, 30.0f, 0.0f, { 110, 70, 40 });
+		Canvas_Text(20.0f, 320.0f, m_Last, kGold);
+	}
+
+	bool IsDone() const override { return m_Chops >= MIN_CHOPS; }
+	float GetScore() const override { return m_Chops > 0 ? m_Points / m_Chops : 0.0f; }
+	const char* GetName() const override { return "Prep: chop"; }
+	const char* GetHint() const override { return "Click when a line is under the knife"; }
+};
+
+// ============================================================
+// Pan flip: the food heats up in the pan. Hold the button and flick the
+// mouse UP to toss it, then move the pan under it to catch it.
+// Best toss: when the food is golden.
+// ============================================================
+class PanFlip : public CookingGame
+{
+	static constexpr float PAN_Y = 330.0f;	// top of the pan
+	static constexpr float PAN_HALF = 60.0f;	// catch width (half)
+	static constexpr float FOOD_W = 56.0f;
+	static constexpr float FOOD_H = 22.0f;
+	static constexpr float GRAVITY = 1800.0f;
+	static constexpr float FLICK_MIN = 900.0f;	// mouse speed upwards to count as a flick
+	static constexpr float HEAT_RATE = 0.7f;		// per second in the pan
+	static constexpr float DROP_DELAY = 0.5f;
+
+	int   m_Needed;
+	int   m_Flips = 0;
+	float m_Points = 0.0f;
+	float m_PanX = 200.0f;
+	float m_FoodX = 200.0f, m_FoodY = PAN_Y - FOOD_H * 0.5f;
+	float m_VX = 0.0f, m_VY = 0.0f, m_Angle = 0.0f, m_Spin = 0.0f;
+	float m_Heat = 0.0f;			// 0 raw .. 0.7-1.0 golden .. 1.5 burnt
+	float m_TossScore = 0.0f;		// heat score of the toss in the air
+	bool  m_InAir = false;
+	float m_DropTimer = 0.0f;		// > 0: dropped, comes back after a moment
+	const char* m_Last = "";
+
+	static float HeatScore(float heat)
+	{
+		if (heat >= 0.7f && heat <= 1.0f)  return 1.0f;
+		if (heat >= 0.45f && heat <= 1.2f) return 0.6f;
+		return 0.25f;
+	}
+
+public:
+	explicit PanFlip(bool signature) : m_Needed(signature ? 3 : 2) {}
+
+	void Update(float dt, const CookingInput& in) override
+	{
+		m_PanX = std::clamp(in.x, 70.0f, 330.0f);		// the pan follows the mouse
+
+		if (m_DropTimer > 0.0f)
+		{
+			m_DropTimer -= dt;
+			if (m_DropTimer <= 0.0f)
+			{
+				m_FoodY = PAN_Y - FOOD_H * 0.5f;		// a new piece in the pan
+				m_Angle = 0.0f;
+			}
+			return;
+		}
+
+		if (!m_InAir)
+		{
+			m_FoodX = m_PanX;
+			m_Heat = std::min(m_Heat + HEAT_RATE * dt, 1.5f);
+
+			// Flick: button held and the mouse moving up fast.
+			if (in.down && in.vy < -FLICK_MIN && m_Flips < m_Needed)
+			{
+				m_InAir = true;
+				m_TossScore = HeatScore(m_Heat);
+				m_VY = -std::clamp(-in.vy * 0.9f, 800.0f, 1050.0f);	// 1050: the highest toss still stays inside the panel
+				m_VX = RandomRange(-140.0f, 140.0f);		// drifts: you must follow it
+				m_Spin = RandomRange(8.0f, 12.0f);
+			}
+			return;
+		}
+
+		// In the air.
+		m_FoodX += m_VX * dt;
+		m_FoodY += m_VY * dt;
+		m_VY += GRAVITY * dt;
+		m_Angle += m_Spin * dt;
+		if (m_FoodX < 30.0f || m_FoodX > 370.0f)
+		{
+			m_VX = -m_VX;										// bounce off the panel's sides
+			m_FoodX = std::clamp(m_FoodX, 30.0f, 370.0f);
+		}
+
+		// Coming down to the pan's height: caught or dropped?
+		if (m_VY > 0.0f && m_FoodY >= PAN_Y - FOOD_H * 0.5f)
+		{
+			m_InAir = false;
+			m_Flips++;
+			m_Heat = 0.0f;
+			if (fabsf(m_FoodX - m_PanX) <= PAN_HALF)
+			{
+				m_Points += m_TossScore;
+				m_FoodY = PAN_Y - FOOD_H * 0.5f;
+				m_Angle = 0.0f;
+				m_Last = (m_TossScore >= 1.0f) ? "Perfect toss!" : "Caught!";
+			}
+			else
+			{
+				m_DropTimer = DROP_DELAY;
+				m_FoodY = PANEL_H + 40.0f;					// fell off the panel
+				m_Last = "Dropped!";
+			}
+		}
+	}
+
+	void Draw() const override
+	{
+		// Heat colour: pale -> golden -> dark.
+		const float h = m_Heat;
+		CanvasColor food = { 235, 220, 170 };
+		if (h > 0.45f) food = { 230, 180, 90 };
+		if (h > 0.7f)  food = { 210, 140, 50 };
+		if (h > 1.0f)  food = { 120, 70, 30 };
+
+		Canvas_Box(m_FoodX, m_FoodY, FOOD_W, FOOD_H, m_Angle, food);
+		// The pan, seen from the side, and its handle.
+		Canvas_Box(m_PanX, PAN_Y + 8.0f, PAN_HALF * 2.0f + 20.0f, 16.0f, 0.0f, kDark);
+		Canvas_Box(m_PanX + PAN_HALF + 50.0f, PAN_Y + 4.0f, 70.0f, 10.0f, -0.15f, { 90, 60, 40 });
+
+		Canvas_Text(20.0f, 60.0f, "Heat", kWhite);
+		Canvas_Bar(70.0f, 62.0f, 200.0f, 12.0f, m_Heat / 1.5f, (h >= 0.7f && h <= 1.0f) ? kGold : (h > 1.0f ? kRed : kGrey));
+		Canvas_Line(70.0f + 200.0f * 0.7f / 1.5f, 58.0f, 70.0f + 200.0f * 0.7f / 1.5f, 78.0f, kGold, 2.0f);
+		Canvas_Line(70.0f + 200.0f * 1.0f / 1.5f, 58.0f, 70.0f + 200.0f * 1.0f / 1.5f, 78.0f, kGold, 2.0f);
+
+		char flips[32];
+		snprintf(flips, sizeof(flips), "Flips %d / %d", m_Flips, m_Needed);
+		Canvas_Text(290.0f, 60.0f, flips, kWhite);
+		Canvas_Text(20.0f, 90.0f, m_Last, kGold);
+	}
+
+	bool IsDone() const override { return m_Flips >= m_Needed && !m_InAir && m_DropTimer <= 0.0f; }
+	float GetScore() const override { return m_Points / m_Needed; }
+	const char* GetName() const override { return "Pan flip"; }
+	const char* GetHint() const override { return "Hold the button, flick UP when golden, then catch it"; }
+};
+
+std::unique_ptr<CookingGame> CookingGame_CreatePrep()
+{
+    return std::unique_ptr<ChopPrep>();
+}
+
+std::unique_ptr<CookingGame> CookingGame_CreateFor(const FoodData& food)
+{
+	const bool signature = (food.kind == "signature");
+
+	return std::make_unique<PanFlip>(signature);
+}

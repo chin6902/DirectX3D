@@ -45,6 +45,7 @@ LastUpdate : 2026/06/24
 
 #include "game_player.h"
 #include "player_mode.h"
+#include "cooking.h"
 #include "food_ui.h"	
 #include "battle_ui.h"
 #include "game_event.h"
@@ -72,7 +73,7 @@ static constexpr float END_HOLD_CLEAR = 2.00f;
 static bool g_RunStarted = false;
 
 static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
-static constexpr float MOUSE_LOOK_SPEED = 0.0035f;
+static constexpr float MOUSE_LOOK_SPEED = 0.0025f;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;
@@ -132,6 +133,7 @@ void Game_Initialize()
 
 	GameTime_Initialize();
 	PlayerMode_Initialize();
+	Cooking_Initialize();	
 
 	CircleShadow_Initialize();
 	Light_Initialize();
@@ -161,6 +163,7 @@ void Game_Finalize()
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
+	Cooking_Finalize();
 	PlayerMode_Finalize();
 	EnemyManager_Finalize();
 	GameEvent_Finalize();
@@ -270,7 +273,7 @@ void Game_Update(float delta_time)
 			PlayerCamera_Get().TurnTowards(boss->GetPosition(), FOCUS_CAMERA_TURN_SPEED, delta_time);
 		}
 
-		if (!DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
+		if (exploring && !DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))
 		{
 			XMVECTOR front = XMLoadFloat3(&GamePlayer_GetFrontVector());
 			XMVECTOR spawn = XMLoadFloat3(&GamePlayer_GetAABB().GetCenter());

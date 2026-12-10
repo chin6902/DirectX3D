@@ -297,6 +297,15 @@
     <ClInclude Include="circle_shadow.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="cooking_canvas.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="cooking_game.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="cooking.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -540,6 +549,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="player_mode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="cooking_canvas.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="cooking_game.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="cooking.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

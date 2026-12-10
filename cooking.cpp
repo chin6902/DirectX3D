@@ -1,0 +1,223 @@
+/*============================================================================
+Contents   :  [cooking.cpp]
+
+Author     : Chin Qing You
+LastUpdate : 2026/12/10
+-----------------------------------------------------------------------------
+
+============================================================================*/
+#include "input_keyboard.h"
+#include "input_mouse.h"
+
+#include <memory>
+#include <string>
+
+#include "cooking.h"
+#include "cooking_game.h"
+#include "cooking_canvas.h"
+#include "food_system.h"
+#include "AIService.h"
+#include "game_battle.h"
+
+static constexpr float PREP_WEIGHT = 0.3f;
+static constexpr float MAIN_WEIGHT = 0.7f;
+static constexpr float GRADE_PERFECT = 0.8f;
+static constexpr float GRADE_GOOD = 0.5f;
+
+static bool     g_Active = false;
+static int      g_RequestId = -1;
+static bool     g_HasFood = false;	
+static FoodData g_Food;
+
+static std::unique_ptr<CookingGame> g_Game;	
+static bool  g_InMain = false;			
+static float g_PrepScore = 0.0f;
+
+// The mouse, last frame 
+static float g_PrevX = 0.0f, g_PrevY = 0.0f;
+static bool  g_HasPrev = false;
+
+static void End()
+{
+	g_Active = false;
+	g_RequestId = -1;
+	g_Game.reset();
+}
+
+static const FoodResult* FindResult(int id)
+{
+	for (int i = 0; i < FoodSystem_GetResultCount(); i++)
+	{
+		const FoodResult& r = FoodSystem_GetResult(i);
+		if (r.id == id)
+		{
+			return &r;
+		}
+	}
+
+	return nullptr;
+}
+
+static void PutOnRack(const FoodData& food, CookQuality quality)
+{
+	std::string message;
+	if (Battle_AddDish(food, quality))
+	{
+		message = food.name + ": " + CookQualityName(quality) + "!";
+	}
+	else
+	{
+		message = "The plate rack is full!" + food.name + "was thrown away.";
+	}
+
+	Battle_SetMessage(message.c_str());
+	End();
+}
+
+static void OnFood(const FoodData& food)
+{
+	if (!food.isFood)
+	{
+		const std::string message = food.name + ": " + RefusalReason(food);
+		Battle_SetMessage(message.c_str());
+		End();
+		return;
+	}
+	if (food.kind == "ingredient")
+	{
+		PutOnRack(food, kCook_Good);	
+		return;
+	}
+	g_Food = food;
+	g_HasFood = true;
+}
+
+static CookQuality Grade(float total)
+{
+	if (total >= GRADE_PERFECT) return kCook_Perfect;
+	if (total >= GRADE_GOOD)    return kCook_Good;
+	return kCook_Burnt;
+}
+
+// The mouse in panel coordinates, with its speed.
+static CookingInput ReadInput(float dt)
+{
+	CookingInput in;
+	Canvas_ScreenToPanel(InputMouse_GetX(), InputMouse_GetY(), &in.x, &in.y);
+	if (g_HasPrev && dt > 0.0f)
+	{
+		in.vx = (in.x - g_PrevX) / dt;
+		in.vy = (in.y - g_PrevY) / dt;
+	}
+	g_PrevX = in.x;
+	g_PrevY = in.y;
+	g_HasPrev = true;
+
+	in.down = InputMouse_IsPress(MOUSE_BUTTON_LEFT);
+	in.pressed = InputMouse_IsTrigger(MOUSE_BUTTON_LEFT);
+	in.released = InputMouse_IsRelease(MOUSE_BUTTON_LEFT);
+	return in;
+}
+
+
+void Cooking_Initialize()
+{
+	End();
+}
+
+void Cooking_Finalize()
+{
+	End();
+}
+
+void Cooking_Start(int request_id)
+{
+	g_Active = true;
+	g_RequestId = request_id;
+	g_HasFood = false;
+	g_InMain = false;
+	g_PrepScore = 0.0f;
+	g_HasPrev = false;
+	g_Game = CookingGame_CreatePrep();
+}
+
+void Cooking_Cancel()
+{
+	if (g_Active)
+	{
+		Battle_SetMessage("Cooking cancelled");
+	}
+
+	End();
+}
+
+void Cooking_Update(float real_delta_time)
+{
+	if (!g_Active) return;
+
+	if(InputKeyboard_IsTrigger(KK_BACK))
+	{
+		Cooking_Cancel();
+		return;
+	}
+
+	if (!g_HasFood)
+	{
+		if (const FoodResult* r = FindResult(g_RequestId))
+		{
+			OnFood(r->food);
+			if (!g_Active)
+			{
+				return;
+			}
+		}
+	}
+
+	g_Game->Update(real_delta_time, ReadInput(real_delta_time));
+
+	if (!g_InMain && g_HasFood && g_Game->IsDone())
+	{
+		g_PrepScore = g_Game->GetScore();
+		g_Game = CookingGame_CreateFor(g_Food);
+		g_InMain = true;
+		return;
+	}
+
+	if (g_InMain && g_Game->IsDone())
+	{
+		const float total = PREP_WEIGHT * g_PrepScore + MAIN_WEIGHT * g_Game->GetScore();
+		PutOnRack(g_Food, Grade(total));
+	}
+}
+
+void Cooking_DrawUI()
+{
+	if (!g_Active)
+	{
+		return;
+	}
+
+	Canvas_Begin();
+	Canvas_Panel();
+
+	char title[160];
+	if (g_InMain)
+	{
+		snprintf(title, sizeof(title), "%s: %s", g_Game->GetName(), g_Food.name.c_str());
+	}
+	else
+	{
+		snprintf(title, sizeof(title), "%s%s", g_Game->GetName(), (g_Game->IsDone() && !g_HasFood) ? "   (the chef is thinking...)" : "");
+	}
+	Canvas_Text(16.0f, 12.0f, title, { 255, 230, 160 });
+	Canvas_Text(16.0f, 32.0f, g_Game->GetHint(), { 200, 200, 200 });
+
+	g_Game->Draw();
+
+	Canvas_Text(16.0f, PANEL_H - 28.0f, "[Backspace] cancel", { 150, 150, 150 });
+}
+
+bool Cooking_IsActive()
+{
+	return g_Active;
+}

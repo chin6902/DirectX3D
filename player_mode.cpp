@@ -13,6 +13,7 @@ LastUpdate : 2026/12/08
 #include "input_keyboard.h"
 #include "input_mouse.h"
 #include "food_ui.h"
+#include "cooking.h"
 
 static constexpr float FOCUS_SECONDS = 8.0f;
 static constexpr float REFILL_SECONDS = 12.0f;
@@ -30,11 +31,11 @@ static bool g_MouseLook = false;
 
 static void UpdateMouseMode()
 {
-	const bool want = (g_Mode == kInput_Explore) && !InputKeyboard_IsPress(KK_LEFTALT);
-	if (want != g_MouseLook)
+	g_MouseLook = (g_Mode == kInput_Explore) && !InputKeyboard_IsPress(KK_LEFTALT);
+
+	if (g_MouseLook != InputMouse_IsRelative())
 	{
-		g_MouseLook = want;
-		InputMouse_SetMode(want ? MOUSE_POSITION_MODE_RELATIVE : MOUSE_POSITION_MODE_ABSOLUTE);
+		InputMouse_SetMode(g_MouseLook ? MOUSE_POSITION_MODE_RELATIVE : MOUSE_POSITION_MODE_ABSOLUTE);
 	}
 }
 
@@ -82,11 +83,24 @@ void PlayerMode_Update(float real_delta_time)
 		}
 		else if (!FoodUI_IsOpen())
 		{
-			SetMode(kInput_Explore);
+			const int id = FoodUI_TakeSentId();
+			if (id >= 0)
+			{
+				Cooking_Start(id);
+				SetMode(kInput_Cooking);
+			}
+			else
+			{
+				SetMode(kInput_Explore);
+			}
 		}
 		break;
-
 	case kInput_Cooking:
+		Cooking_Update(real_delta_time);
+		if (!Cooking_IsActive())
+		{
+			SetMode(kInput_Explore);
+		}
 		break;
 	default:
 		break;
@@ -112,5 +126,5 @@ bool PlayerMode_CanFocus()
 
 bool PlayerMode_IsMouseLook()
 {
-	return g_MouseLook;
+	return g_MouseLook && InputMouse_IsRelative();
 }

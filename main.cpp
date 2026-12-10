@@ -22,6 +22,7 @@ Windows program
 #include "system_timer.h"
 #include "keyboard.h"
 #include "mouse.h"
+#include "input_mouse.h"
 #include "debug_ui.h"
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -160,10 +161,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 	switch (message)
 	{
 	case WM_CLOSE: // ウィンドウを閉じるメッセージ
+		InputMouse_SetMode(MOUSE_POSITION_MODE_ABSOLUTE);
 		if (MessageBoxW(hWnd, L"本当に終了してよろしいですか？",
 			L"確認", MB_ICONEXCLAMATION | MB_OKCANCEL | MB_DEFBUTTON2) == IDOK) 
 		{
 			DestroyWindow(hWnd); // 指定のウィンドウにWM_DESTROYメッセージを送る
+		}
+		else
+		{
+			ClipCursor(nullptr);
 		}
 		break;
 	case WM_DESTROY: // ウィンドウの破棄メッセージ

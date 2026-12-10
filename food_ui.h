@@ -17,4 +17,6 @@ void FoodUI_Open();
 void FoodUI_Close();	
 bool FoodUI_IsOpen();
 
+int FoodUI_TakeSentId();
+
 #endif 

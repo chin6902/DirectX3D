@@ -23,7 +23,6 @@ int Texture_Load(const wchar_t* pFileName, bool bMipMap = true);
 int Texture_Load(const std::string& label, const wchar_t* pFileName, bool bMipMap = true);
 int Texture_Register(ID3D11ShaderResourceView* srv);
 int Texture_Register(const std::string& label, ID3D11ShaderResourceView* srv);
-//(register to render target) cant set target view and shader resource view to the same texture at the same time
 
 // 参照カウントは増えない
 int  Texture_GetID(const std::string& label);

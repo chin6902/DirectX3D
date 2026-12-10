@@ -16,6 +16,7 @@ LastUpdate : 2026/10/21
 #include "model.h"
 #include "collision3d_debug.h"
 
+#include "player_mode.h"
 #include "game_map.h"
 #include "game_object.h"
 
@@ -171,13 +172,16 @@ void GamePlayer_Update(float delta_time)
         break;
     }
 
+	const InputMode mode = PlayerMode_Get();
+	const bool canAct = (mode == kInput_Explore || mode == kInput_Cooking);
+
     // --- Input ---
     const XMFLOAT3 cam_front = PlayerCamera_Get().GetGroundFront();
     const XMFLOAT3 cam_right = PlayerCamera_Get().GetGroundRight();
-    if (InputKeyboard_IsPress(KK_W)) { direction += XMLoadFloat3(&cam_front); }
-    if (InputKeyboard_IsPress(KK_S)) { direction -= XMLoadFloat3(&cam_front); }
-    if (InputKeyboard_IsPress(KK_D)) { direction += XMLoadFloat3(&cam_right); }
-    if (InputKeyboard_IsPress(KK_A)) { direction -= XMLoadFloat3(&cam_right); }
+    if (canAct && InputKeyboard_IsPress(KK_W)) { direction += XMLoadFloat3(&cam_front); }
+    if (canAct && InputKeyboard_IsPress(KK_S)) { direction -= XMLoadFloat3(&cam_front); }
+    if (canAct && InputKeyboard_IsPress(KK_D)) { direction += XMLoadFloat3(&cam_right); }
+    if (canAct && InputKeyboard_IsPress(KK_A)) { direction -= XMLoadFloat3(&cam_right); }
 
     // --- Jump & gravity ---
     if (InputKeyboard_IsTrigger(KK_SPACE) && g_IsGrounded)

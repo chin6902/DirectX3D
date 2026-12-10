@@ -95,9 +95,16 @@ int InputMouse_GetScrollWheel(void)
 void InputMouse_SetMode(Mouse_PositionMode mode)
 {
     Mouse_SetMode(mode);
+
+	Mouse_ProcessMessage(WM_NULL, 0, 0); 
 }
 
 void InputMouse_SetVisible(bool visible)
 {
     Mouse_SetVisible(visible);
+}
+
+bool InputMouse_IsRelative(void)
+{
+	return gMouseState.positionMode == MOUSE_POSITION_MODE_RELATIVE;
 }

@@ -18,6 +18,7 @@ LastUpdate : 2026/12/01
 #include "enemy_manager.h"
 #include "game_enemy.h"
 #include "player_mode.h"
+#include "cooking.h"
 
 static bool g_Visible = false;
 static bool g_Selected[INVENTORY_SIZE] = {};
@@ -235,6 +236,8 @@ void BattleUI_Draw()
 		}
 	}
 	ImGui::End();
+
+	Cooking_DrawUI();
 }
 
 #else

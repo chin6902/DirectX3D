@@ -22,6 +22,7 @@ static bool g_Open = false;
 static bool g_CloseRequest = false;
 static char g_Input[128] = "";	
 static int  g_LastStatus = 0;		
+static int  g_SentId = -1;
 
 void FoodUI_SetVisible(bool visible)
 {
@@ -148,6 +149,12 @@ static void DrawInput()
 	if (enterPressed && g_Input[0] != '\0')
 	{
 		g_LastStatus = FoodSystem_Request(g_Input);
+
+		if (g_LastStatus >= 0)
+		{
+			g_SentId = g_LastStatus;
+		}
+
 		g_Input[0] = '\0';
 	}
 }
@@ -194,12 +201,19 @@ void FoodUI_Close()
 {
 	g_Open = false;
 	g_FocusRequest = false;
-	g_CloseRequest = true;	// done in DrawInput, inside the ImGui frame
+	g_CloseRequest = true;	
 }
 
 bool FoodUI_IsOpen()
 {
 	return g_Open;
+}
+
+int FoodUI_TakeSentId()
+{
+	const int id = g_SentId;
+	g_SentId = -1;
+	return id;
 }
 
 #else 
@@ -209,5 +223,6 @@ void FoodUI_Draw() {}
 void FoodUI_Open() {}
 void FoodUI_Close() {}
 bool FoodUI_IsOpen() { return false; }
+int FoodUI_TakeSentId() { return -1; }
 
 #endif
