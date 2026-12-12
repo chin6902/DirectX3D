@@ -243,8 +243,6 @@ string ServeMessage(const Order& order, const ServeResult& result, const FoodDat
 
         if (!result.cuisineOK)
         {
-            // Name the first dish with the wrong cuisine, so the player
-            // sees what the AI thought.
             for (int i = 0; i < count; i++)
             {
                 if (foods[i]->cuisine != order.cuisine)
@@ -264,7 +262,6 @@ string ServeMessage(const Order& order, const ServeResult& result, const FoodDat
         return "Select 1 to 3 dishes first.";
     }
 
-    // A miss: list every taste that was too low, then the ingredient.
     string text = "Missed!";
     for (int k = 0; k < TASTE_COUNT; k++)
     {

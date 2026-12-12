@@ -51,11 +51,13 @@ LastUpdate : 2026/06/24
 #include "game_event.h"
 #include "game_battle.h"
 #include "game_time.h"
+#include "plate_rack.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
 #include "game_playerBullet.h"
 #include "game_explosion.h"
+#include "render_target.h"
 
 using namespace DirectX;
 
@@ -86,7 +88,8 @@ static constexpr float RIM_STRENGTH = 0.6f;
 static void EnterEndState(bool cleared);
 
 static int g_TextureID_Potion{ -1 };
-static float s{};
+static RenderTarget g_SceneRT;
+static constexpr float SCENE_CLEAR_COLOR[4] = { 0.2f, 0.4f, 0.8f, 1.0f };
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();
@@ -103,6 +106,7 @@ void Game_Initialize()
 
 	Texture_Load("Ground", L"assets/textures/stone.png", true);
 	g_TextureID_Potion = Texture_Load(L"assets/textures/potion.png", true);
+	RenderTarget_Create(g_SceneRT, "rt/scene", SCREEN_WIDTH, SCREEN_HEIGHT);
 
 	ShaderConstant_Get3D().Initialize();
 	GameText_Initialize();
@@ -134,6 +138,7 @@ void Game_Initialize()
 	GameTime_Initialize();
 	PlayerMode_Initialize();
 	Cooking_Initialize();	
+	PlateRack_Initialize();
 
 	CircleShadow_Initialize();
 	Light_Initialize();
@@ -163,6 +168,7 @@ void Game_Finalize()
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
+	PlateRack_Finalize();
 	Cooking_Finalize();
 	PlayerMode_Finalize();
 	EnemyManager_Finalize();
@@ -180,6 +186,7 @@ void Game_Finalize()
 	CameraManager_SetActive(nullptr);
 	GamePlayer_Finalize();
 
+	RenderTarget_Release(g_SceneRT);
 	Texture_Release("Ground");
 	Texture_Release(g_TextureID_Potion);
 
@@ -240,13 +247,14 @@ void Game_Update(float delta_time)
 		GameMap_Update(world_dt);
 		GamePlayerBullet_Update(world_dt);
 		Battle_Update(world_dt);
+		PlateRack_Update();
 
 		// --- Player Update ---
 		if (!DebugMode_IsFreeCamera())
 		{
 			GamePlayer_Update(world_dt);
 		}
-		s = 3.0f * (1.0f - std::min(GamePlayer_GetPosition().y / 4.0f, 0.85f));
+
 		// --- Enemy Update ---
 		EnemyManager_Update(world_dt);
 
@@ -335,6 +343,7 @@ void Game_Update(float delta_time)
 
 void Game_Draw()
 {
+	RenderTarget_Begin(g_SceneRT, SCENE_CLEAR_COLOR);
 	// --- 3D ---
 	ShaderConstant_Get3D().Bind();
 	ShaderManager_Bind(kShader_3D);
@@ -357,12 +366,6 @@ void Game_Draw()
 	ShaderConstant_Get3D().SetColor({ 0.5f, 1.0f, 0.1f, 1.0f });
 	Grid_Draw();
 
-	// --- transparent 3D (after all opaque) ---
-	// needs rework
-	// (very simple one for now which is not visually appealing and
-	// is now stick to the ground need when on top of standable objects)
-	CircleShadow_Draw({ GamePlayer_GetPosition().x, 0.0f, GamePlayer_GetPosition().z }, XMFLOAT2({s,s}));
-
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();	
 
@@ -374,6 +377,11 @@ void Game_Draw()
 	ShaderConstant_Get3D().SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
 	Collision3D_Debug_Draw();
 #endif
+
+	RenderTarget_End();
+	Sprite_Draw(g_SceneRT.texture_id, 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
+
+	PlateRack_Draw();
 
 	// --- text / sprites ---
 	Sprite_Flush();

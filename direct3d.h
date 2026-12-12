@@ -20,6 +20,7 @@ bool Direct3DInitialize(HWND window_handle);
 void Direct3DFinalize();
 void Direct3D_Begin();
 void Direct3D_Flip();
+void Direct3D_SetBackBuffer();
 
 // Getters for Direct3D device and device context
 ID3D11Device* Direct3D_GetDevice();

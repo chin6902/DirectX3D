@@ -24,6 +24,8 @@ static ID3D11RenderTargetView* g_pRenderTargetView = { nullptr };
 static ID3D11Texture2D* g_pDepthStencilBuffer = { nullptr };
 static ID3D11DepthStencilView* g_pDepthStencilView = { nullptr }; 
 
+static D3D11_VIEWPORT g_Viewport{};
+
 bool CreateBackBuffer();
 void ReleaseBackBuffer();
 
@@ -83,16 +85,15 @@ bool Direct3DInitialize(HWND window_handle)
 		return false;
 	}
 
-    static D3D11_VIEWPORT viewport{};
     // ビューポートの設定
-    viewport.TopLeftX = 0.0f;
-    viewport.TopLeftY = 0.0f;
-    viewport.Width = (float)(SCREEN_WIDTH);
-    viewport.Height = (float)(SCREEN_HEIGHT);
-    viewport.MinDepth = 0.0f;
-    viewport.MaxDepth = 1.0f;
+    g_Viewport.TopLeftX = 0.0f;
+    g_Viewport.TopLeftY = 0.0f;
+    g_Viewport.Width = (float)(SCREEN_WIDTH);
+    g_Viewport.Height = (float)(SCREEN_HEIGHT);
+    g_Viewport.MinDepth = 0.0f;
+    g_Viewport.MaxDepth = 1.0f;
 
-	g_pDeviceContext->RSSetViewports(1, &viewport);
+    g_pDeviceContext->RSSetViewports(1, &g_Viewport);
 
     return true;
 }
@@ -113,6 +114,15 @@ void Direct3D_Begin()
 
     //レンダーターゲットビューとデプスステンシルビューの設定
     g_pDeviceContext->OMSetRenderTargets(1, &g_pRenderTargetView, g_pDepthStencilView);
+
+    g_pDeviceContext->OMSetRenderTargets(1, &g_pRenderTargetView, g_pDepthStencilView);
+    g_pDeviceContext->RSSetViewports(1, &g_Viewport);  
+}
+
+void Direct3D_SetBackBuffer()
+{
+    g_pDeviceContext->OMSetRenderTargets(1, &g_pRenderTargetView, g_pDepthStencilView);
+    g_pDeviceContext->RSSetViewports(1, &g_Viewport);
 }
 
 void Direct3D_Flip()

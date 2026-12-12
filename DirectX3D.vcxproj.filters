@@ -306,6 +306,15 @@
     <ClInclude Include="cooking.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="render_target.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="depth_shadow.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="plate_rack.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -558,6 +567,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="cooking.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="render_target.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="plate_rack.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -177,6 +177,7 @@
     <ClInclude Include="debug_ostream.h" />
     <ClInclude Include="debug_text.h" />
     <ClInclude Include="debug_ui.h" />
+    <ClInclude Include="depth_shadow.h" />
     <ClInclude Include="direct3d.h" />
     <ClInclude Include="draw_primitives.h" />
     <ClInclude Include="enemy_boss.h" />
@@ -211,6 +212,7 @@
     <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
+    <ClInclude Include="plate_rack.h" />
     <ClInclude Include="player_mode.h" />
     <ClInclude Include="game_object.h" />
     <ClInclude Include="game_player.h" />
@@ -234,6 +236,7 @@
     <ClInclude Include="mouse_ui.h" />
     <ClInclude Include="player_camera.h" />
     <ClInclude Include="render_state.h" />
+    <ClInclude Include="render_target.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="result.h" />
     <ClInclude Include="sampler.h" />
@@ -321,9 +324,11 @@
     <ClCompile Include="model.cpp" />
     <ClCompile Include="mouse.cpp" />
     <ClCompile Include="mouse_ui.cpp" />
+    <ClCompile Include="plate_rack.cpp" />
     <ClCompile Include="player_camera.cpp" />
     <ClCompile Include="player_mode.cpp" />
     <ClCompile Include="render_state.cpp" />
+    <ClCompile Include="render_target.cpp" />
     <ClCompile Include="result.cpp" />
     <ClCompile Include="sampler.cpp" />
     <ClCompile Include="scene.cpp" />

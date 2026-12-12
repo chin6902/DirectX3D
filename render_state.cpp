@@ -51,7 +51,7 @@ bool RenderState_Initialize()
 		rt.DestBlend = (i == kBlend_Additive) ? D3D11_BLEND_ONE : D3D11_BLEND_INV_SRC_ALPHA;
 		rt.BlendOp = D3D11_BLEND_OP_ADD;
 		rt.SrcBlendAlpha = D3D11_BLEND_ONE;
-		rt.DestBlendAlpha = D3D11_BLEND_ZERO;
+		rt.DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
 		rt.BlendOpAlpha = D3D11_BLEND_OP_ADD;
 		rt.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 

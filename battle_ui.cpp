@@ -19,9 +19,9 @@ LastUpdate : 2026/12/01
 #include "game_enemy.h"
 #include "player_mode.h"
 #include "cooking.h"
+#include "plate_rack.h"
 
 static bool g_Visible = false;
-static bool g_Selected[INVENTORY_SIZE] = {};
 
 static const ImVec4 COLOR_OK = ImVec4(0.45f, 0.85f, 0.45f, 1.0f);
 static const ImVec4 COLOR_LOW = ImVec4(0.95f, 0.45f, 0.35f, 1.0f);
@@ -31,11 +31,6 @@ static const ImVec4 COLOR_NOTE = ImVec4(0.95f, 0.75f, 0.35f, 1.0f);
 void BattleUI_SetVisible(bool visible)
 {
 	g_Visible = visible;
-
-	for (int i = 0; i < INVENTORY_SIZE; i++)
-	{
-		g_Selected[i] = false;
-	}
 }
 
 static void DrawHealthBar(const char* label, const Health& health, const ImVec4& color)
@@ -97,53 +92,26 @@ static void DrawOrder()
 	}
 }
 
-static int CountSelected()
-{
-	int count = 0;
-	for (int i = 0; i < INVENTORY_SIZE; i++)
-	{
-		if (g_Selected[i]) count++;
-	}
-
-	return count;
-}
-
 static void DrawInventory()
 {
-	ImGui::Text("Dishes (select 1 to %d):", MAX_SERVE);
+	ImGui::Text("Plates (keys 1-%d select, F serves, up to %d):", INVENTORY_SIZE, MAX_SERVE);
 
 	for (int i = 0; i < INVENTORY_SIZE; i++)
 	{
-		ImGui::PushID(i);
-
 		if (!Battle_IsSlotUsed(i))
 		{
-			g_Selected[i] = false;		// the dish was served or thrown away
 			ImGui::TextDisabled("  %d  (empty)", i + 1);
-			ImGui::PopID();
 			continue;
 		}
 
 		const FoodData& f = Battle_GetSlot(i);
-
-		// A 4th dish can't be selected.
-		bool canSelect = g_Selected[i] || CountSelected() < MAX_SERVE;
-		ImGui::BeginDisabled(!canSelect);
-		ImGui::Checkbox("##select", &g_Selected[i]);
-		ImGui::EndDisabled();
-
+		ImGui::Text("%s %d  %s", PlateRack_IsSelected(i) ? ">" : " ", i + 1, f.name.c_str());
 		ImGui::SameLine();
-		ImGui::Text("%s", f.name.c_str());
-		ImGui::SameLine();
-		ImGui::TextDisabled("[%s]  sweet %d  salty %d  sour %d  spicy %d",
-			f.cuisine.c_str(), f.sweet, f.salty, f.sour, f.spicy);
-
-		ImGui::PopID();
+		ImGui::TextDisabled("[%s, %s]  sweet %d  salty %d  sour %d  spicy %d",
+			f.kind.c_str(), CookQualityName(Battle_GetSlotQuality(i)), f.sweet, f.salty, f.sour, f.spicy);
 	}
 }
 
-// Total of the selected dishes next to what the order needs:
-// green when a taste is reached, red when it is still too low.
 static void DrawSelectedTotal(const FoodData* foods[], int count)
 {
 	const Order& order = Battle_GetOrder();
@@ -168,33 +136,21 @@ static void DrawSelectedTotal(const FoodData* foods[], int count)
 
 static void DrawServe()
 {
-	// Collect the selected slots and their dishes.
 	int slots[MAX_SERVE];
-	const FoodData* foods[MAX_SERVE];
-	int count = 0;
+	const int count = PlateRack_GetSelected(slots);
 
-	for (int i = 0; i < INVENTORY_SIZE && count < MAX_SERVE; i++)
+	const FoodData* foods[MAX_SERVE];
+	for (int i = 0; i < count; i++)
 	{
-		if (g_Selected[i] && Battle_IsSlotUsed(i))
-		{
-			slots[count] = i;
-			foods[count] = &Battle_GetSlot(i);
-			count++;
-		}
+		foods[i] = &Battle_GetSlot(slots[i]);
 	}
 
 	DrawSelectedTotal(foods, count);
 
 	ImGui::BeginDisabled(count == 0);
-	if (ImGui::Button("Serve", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)))
+	if (ImGui::Button("Serve (F)", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)))
 	{
-		if (Battle_Serve(slots, count))
-		{
-			for (int i = 0; i < INVENTORY_SIZE; i++)
-			{
-				g_Selected[i] = false;
-			}
-		}
+		PlateRack_Serve();
 	}
 	ImGui::EndDisabled();
 }
@@ -206,7 +162,6 @@ void BattleUI_Draw()
 	ImGuiIO& io = ImGui::GetIO();
 	const float font = ImGui::GetFontSize();
 
-	// Top right, so it does not cover the Food panel (bottom left).
 	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - font * 33.0f, font), ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowSize(ImVec2(font * 32.0f, font * 22.0f), ImGuiCond_FirstUseEver);
 
