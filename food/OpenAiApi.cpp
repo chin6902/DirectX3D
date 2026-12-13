@@ -83,6 +83,14 @@ static const char* kRules =
 "A signature has the cuisine of its plain dish. "
 "Use other for every dish that fits none of the listed cuisines (tacos, "
 "hummus, paella), for an ingredient, and for anything that is not food. "
+// --- cooking method ---
+"cook_method is how the dish is mainly cooked: fry (pan, wok, stir-fry, "
+"deep-fry: fried rice, tempura, karaage), boil (cooked in water and drained: "
+"noodles, pasta, dumplings), stew (simmered in liquid and served with it: "
+"soups, curries, hot pots), grill (grilled, roasted, skewers, barbecue: "
+"yakitori, steak), bake (in an oven: cakes, bread, pizza, gratin), raw "
+"(no cooking: sushi, sashimi, salads, pickles, ice cream). Ramen is boil. "
+"A signature has the method of its plain dish. For an ingredient use raw. "
 // --- names ---
 "name is the food's common name, in the same language as the input. "
 "canonical is one short English name in lower case that is the same in "
@@ -108,19 +116,19 @@ struct Anchor
 static const Anchor kAnchors[] =
 {
     //  name                              sweet salty sour spicy  cuisine
-    { "plain steamed rice",                 0,    0,    0,   0, "other"    },
-    { "Sichuan hot pot (mala)",             0,    7,    0,  10, "chinese"  },            // the 10 for spicy
-    { "mapo tofu",                          1,    6,    0,   7, "chinese"  },
-    { "Japanese curry rice",                3,    5,    0,   4, "japanese" },
-    { "gulab jamun",                       10,    0,    0,   0, "indian"   },             // the 10 for sweet
-    { "shortcake",                          7,    0,    1,   0, "japanese" },
-    { "sweet and sour pork",                6,    4,    5,   0, "chinese"  },
-    { "umeboshi (pickled plum)",            0,    9,   10,   0, "japanese" },           // the 10 for sour
-    { "tom yum soup",                       1,    6,    8,   7, "southeast_asian" },
-    { "shiokara (salted fermented squid)",  0,   10,    0,   0, "japanese" },           // the 10 for salty
-    { "shoyu ramen",                        1,    7,    0,   1, "japanese" },
-    { "miso soup",                          0,    6,    0,   0, "japanese" },
-    { "french fries",                       0,    4,    0,   0, "american" },
+    { "plain steamed rice",                 0,    0,    0,   0, "other"              },
+    { "Sichuan hot pot (mala)",             0,    7,    0,  10, "chinese"            },
+    { "mapo tofu",                          1,    6,    0,   7, "chinese"            },
+    { "Japanese curry rice",                3,    5,    0,   4, "japanese"           },
+    { "gulab jamun",                       10,    0,    0,   0, "indian"             },
+    { "shortcake",                          7,    0,    1,   0, "japanese"           },
+    { "sweet and sour pork",                6,    4,    5,   0, "chinese"            },
+    { "umeboshi (pickled plum)",            0,    9,   10,   0, "japanese"           },
+    { "tom yum soup",                       1,    6,    8,   7, "southeast_asian"    },
+    { "shiokara (salted fermented squid)",  0,   10,    0,   0, "japanese"           },
+    { "shoyu ramen",                        1,    7,    0,   1, "japanese"           },
+    { "miso soup",                          0,    6,    0,   0, "japanese"           },
+    { "french fries",                       0,    4,    0,   0, "american"           },
 };
 
 // The full text of the rules: kRules plus one line per reference dish.
@@ -138,7 +146,6 @@ static string BuildRules()
     return rules;
 }
 
-// OpenAI logs in with "Authorization: Bearer <key>"
 wstring BuildOpenAiHeaders(const string& apiKey)
 {
     return L"Authorization: Bearer " + wstring(apiKey.begin(), apiKey.end()) + L"\r\n"
@@ -147,12 +154,9 @@ wstring BuildOpenAiHeaders(const string& apiKey)
 
 string BuildOpenAiRequestBody(const string& word)
 {
-    // The SCHEMA: a description of the exact JSON we want back.
-    // With "strict": true the API guarantees the reply matches it:
-    // every field present, right types, and kind / shape / ingredients
-    // can only be words from our lists.
+    // schema
     json props;
-    props["kind"]   = { { "type", "string"  }, { "enum", FoodKinds() } };   // from the ONE list in FoodData.cpp
+    props["kind"]   = { { "type", "string"  }, { "enum", FoodKinds() } };   
     props["name"]   = { { "type", "string"  } };
     props["reason"] = { { "type", "string"  } };
     props["sweet"]  = { { "type", "integer" } };
@@ -168,7 +172,8 @@ string BuildOpenAiRequestBody(const string& word)
                        { "enum", { "bowl", "plate", "sphere", "stick", "block", "cup" } } };
 
     // An array where every element must be one of our tags.
-    props["cuisine"] = { { "type", "string" }, { "enum", Cuisines() } };   // from the ONE list in FoodData.cpp
+    props["cuisine"] = { { "type", "string" }, { "enum", Cuisines() } };   
+    props["cook_method"] = { { "type", "string" },{ "enum", CookMethods() } };
 
     props["ingredients"]["type"]  = "array";
     props["ingredients"]["items"] = { { "type", "string" }, { "enum", IngredientTags() } };
@@ -176,7 +181,7 @@ string BuildOpenAiRequestBody(const string& word)
     json schema;
     schema["type"]                 = "object";
     schema["properties"]           = props;
-    schema["required"]             = { "kind", "reason", "name", "sweet", "salty", "sour", "spicy", "base_sweet", "base_salty", "base_sour", "base_spicy", "canonical", "ingredients", "cuisine", "shape" };
+    schema["required"]             = { "kind", "reason", "name", "sweet", "salty", "sour", "spicy", "base_sweet", "base_salty", "base_sour", "base_spicy", "canonical", "ingredients", "cuisine", "cook_method", "shape" };
     schema["additionalProperties"] = false;
 
     json body;
@@ -193,12 +198,6 @@ string BuildOpenAiRequestBody(const string& word)
     return body.dump();
 }
 
-// Reply looks like:
-// {
-//   "choices": [ { "message": { "content": "{\"kind\":\"dish\",...}", "refusal": null },
-//                  "finish_reason": "stop" } ],
-//   "usage": { ... }
-// }
 bool ParseOpenAiResponse(const string& body, FoodData& out, string& error)
 {
     json reply;

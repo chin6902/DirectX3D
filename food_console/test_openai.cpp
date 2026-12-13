@@ -29,44 +29,45 @@ int main()
     }
     cout << "key loaded: " << apiKey.size() << " characters" << endl << endl;   // never print the key itself
 
-    // expectCuisine and expectCanonical: "" = not checked.
-    struct Test { string word; string expect; string expectCuisine; string expectCanonical; };
+    // expectCuisine, expectCanonical and expectMethod: "" = not checked.
+    // (A row with only 4 values leaves expectMethod empty: not checked.)
+    struct Test { string word; string expect; string expectCuisine; string expectCanonical; string expectMethod = ""; };
     vector<Test> tests =
     {
         // one or two dishes from each cuisine
-        { "ラーメン",                                    "dish", "japanese", "ramen" },
+        { "ラーメン",                                    "dish", "japanese", "ramen", "boil" },
         { "カレーライス",                                "dish", "japanese", "" },   // from India, but the Japanese form
-        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu" },
+        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   // fry or stew: both fair
         { "四川火鍋",                                    "dish", "chinese", "" },
-        { "kimchi",                                     "dish", "korean", "kimchi" },
+        { "kimchi",                                     "dish", "korean", "kimchi", "raw" },
         { "bibimbap",                                   "dish", "korean", "" },
-        { "tom yum",                                    "dish", "southeast_asian", "" },
+        { "tom yum",                                    "dish", "southeast_asian", "", "stew" },
         { "nasi lemak",                                 "dish", "southeast_asian", "nasi lemak" },
         { "pho",                                        "dish", "southeast_asian", "" },
         { "vindaloo",                                   "dish", "indian", "" },
         { "gulab jamun",                                "dish", "indian", "" },
-        { "pizza",                                      "dish", "italian", "pizza" },
-        { "carbonara",                                  "dish", "italian", "" },
+        { "pizza",                                      "dish", "italian", "pizza", "bake" },
+        { "carbonara",                                  "dish", "italian", "", "boil" },
         { "ratatouille",                                "dish", "french", "" },
-        { "hamburger",                                  "dish", "american", "" },
+        { "hamburger",                                  "dish", "american", "", "grill" },
         // no listed cuisine -> other
         { "tacos",                                      "dish", "other", "" },
         { "hummus",                                     "dish", "other", "" },
         // still a dish, cuisine not checked (could fairly be japanese or other)
-        { "shortcake",                                  "dish", "", "" },
+        { "shortcake",                                  "dish", "", "", "bake" },
         // a taste word or another food inside an established name: still dish
-        { "hot and sour soup",                          "dish", "chinese", "" },
+        { "hot and sour soup",                          "dish", "chinese", "", "stew" },
         { "garlic bread",                               "dish", "", "" },
-        { "spicy tuna roll",                            "dish", "", "" },
+        { "spicy tuna roll",                            "dish", "", "", "raw" },
         // one dish, three languages, one canonical
         { "ramen",                                      "dish", "japanese", "ramen" },
         { "拉面",                                        "dish", "", "ramen" },
         // ingredients: accepted now (our code caps each taste at 4)
-        { "chili",                                      "ingredient", "other", "chili" },
+        { "chili",                                      "ingredient", "other", "chili", "raw" },
         { "lemon",                                      "ingredient", "other", "lemon" },
         { "醤油",                                        "ingredient", "other", "soy sauce" },
         // signature: a dish + real ingredients, toppings, sides or methods
-        { "tonkotsu ramen with extra chili oil",        "signature", "japanese", "tonkotsu ramen with chili oil" },
+        { "tonkotsu ramen with extra chili oil",        "signature", "japanese", "tonkotsu ramen with chili oil", "boil" },
         { "yuzu cheesecake with honey",                 "signature", "", "" },
         { "ramen with chili oil",                       "signature", "japanese", "" },   // a topping is not multiple
         { "curry with a fried egg",                     "signature", "", "" },
@@ -86,7 +87,7 @@ int main()
 
     wstring headers = BuildOpenAiHeaders(apiKey);
 
-    int wrong   = 0;
+    int wrong = 0;
     int totalMs = 0;
 
     for (const Test& test : tests)
@@ -95,7 +96,7 @@ int main()
 
         DWORD startMs = GetTickCount();
         HttpResult http = HttpPostJson(kOpenAiHost, kOpenAiPath, headers,
-                                       BuildOpenAiRequestBody(word), 15000);
+            BuildOpenAiRequestBody(word), 15000);
         DWORD tookMs = GetTickCount() - startMs;
         totalMs += (int)tookMs;
 
@@ -113,7 +114,7 @@ int main()
         {
             if (food.isFood)
             {
-                cout << "    OK  " << food.name << " [" << food.kind << ", " << food.cuisine << "]"
+                cout << "    OK  " << food.name << " [" << food.kind << ", " << food.cuisine << ", " << food.cookMethod << "]"
                     << "  canonical=\"" << food.canonical << "\""
                     << "  sweet=" << food.sweet << " salty=" << food.salty
                     << " sour=" << food.sour << " spicy=" << food.spicy;
@@ -151,6 +152,11 @@ int main()
                 cout << "    ^^^ UNEXPECTED canonical: wanted " << test.expectCanonical << endl;
                 wrong++;
             }
+            else if (!test.expectMethod.empty() && food.cookMethod != test.expectMethod)
+            {
+                cout << "    ^^^ UNEXPECTED cook_method: wanted " << test.expectMethod << endl;
+                wrong++;
+            }
         }
         else
         {
@@ -162,5 +168,5 @@ int main()
     }
 
     cout << endl << tests.size() << " words, " << wrong << " unexpected, average "
-         << totalMs / (int)tests.size() << " ms per word" << endl;
+        << totalMs / (int)tests.size() << " ms per word" << endl;
 }

@@ -1,29 +1,30 @@
+/*============================================================================
+Contents   :  [FoodData.cpp]
+              
+Author     : Chin Qing You
+LastUpdate : 2026/04/15
+-----------------------------------------------------------------------------
+
+============================================================================*/
 #include "FoodData.h"
 #include <cctype>
-
-// ---------------- the two fixed lists ----------------
-// "static" inside a function = created once, the first time the function
-// is called, and kept for the rest of the program.
 
 const vector<string>& FoodKinds()
 {
     static const vector<string> kinds =
     {
-        "dish",         // ONE real prepared dish, typed as just its name -> the ONLY kind that can be served
-        "signature",    // dish + real details
-        "ingredient",   // raw ingredient or seasoning on its own (chili, lemon, soy sauce)
-        "drink",        // a real beverage
-        "invented",     // a mix of foods that is not an established dish
-        "multiple",     // two or more separate foods in one input (ramen and sushi)
-        "extra_words",  // a real food with words added to its name (the spiciest ramen in the universe)
-        "not_food"      // everything else (chair, a sentence...)
+        "dish",         
+        "signature",    
+        "ingredient",   
+        "drink",        
+        "invented",     
+        "multiple",     
+        "extra_words",  
+        "not_food"      
     };
     return kinds;
 }
 
-// Boss orders can ask for one of these. To add a tag, add it here:
-// the AI request and the checks pick it up automatically.
-// (Changing this list changes what cached foods mean -> bump the cache version.)
 const vector<string>& IngredientTags()
 {
     static const vector<string> tags =
@@ -35,11 +36,6 @@ const vector<string>& IngredientTags()
     return tags;
 }
 
-// The genres a boss order can ask for. Same pattern as IngredientTags():
-// one list, read by the AI request (schema) and by SanitizeFood.
-// "other" is the place for dishes from anywhere else (tacos, hummus...).
-// Keep it LAST and never use it in an order: it means "no genre".
-// (Changing this list changes what cached foods mean -> bump the cache version.)
 const vector<string>& Cuisines()
 {
     static const vector<string> cuisines =
@@ -49,6 +45,20 @@ const vector<string>& Cuisines()
         "other"
     };
     return cuisines;
+}
+
+const vector<string>& CookMethods()
+{
+    static const vector<string> methods =
+    {
+        "fry", 
+        "boil", 
+        "stew", 
+        "grill",
+        "bake",
+        "raw"
+    };
+    return methods;
 }
 
 static bool Contains(const vector<string>& list, const string& s)
@@ -75,14 +85,10 @@ int ClampInt(int v, int lo, int hi)
     return v;
 }
 
-// The cache key. "Ramen", "ramen", "  RAMEN  " must all be the same food,
-// otherwise the cache misses and you pay for the same food again.
-// Only ASCII is lowercased: bytes >= 0x80 are parts of Japanese (UTF-8)
-// characters and must not be touched.
 string NormalizeKey(const string& word)
 {
     string out;
-    bool lastWasSpace = true;   // true so leading spaces are skipped
+    bool lastWasSpace = true;   
 
     for (unsigned char c : word)
     {
@@ -115,10 +121,6 @@ string NormalizeKey(const string& word)
 }
 
 // Shortens a UTF-8 string to at most maxBytes WITHOUT cutting a character in half.
-// (Lesson 2: substr counts bytes. Half a Japanese character is broken UTF-8,
-//  and json's dump() throws on that when the cache is saved.)
-// The 2nd and 3rd bytes of a UTF-8 character are always 128-191, so if the byte
-// at the cut is in that range we are inside a character: step back.
 string CutUtf8(const string& s, size_t maxBytes)
 {
     if (s.size() <= maxBytes)
@@ -137,10 +139,8 @@ string CutUtf8(const string& s, size_t maxBytes)
 static const int kIngredientMaxTaste = 3; // an ingredient tops up a taste, it never carries a serve
 static const int kSignatureRange = 2;     // a signature moves each taste at most this far from the plain dish
 
-// Check for AI output
 void SanitizeFood(FoodData& f)
 {
-    // Only allow shapes we actually have meshes for.
     const vector<string> shapes = { "bowl", "plate", "sphere", "stick", "block", "cup" };
     if (!Contains(shapes, f.shape))
     {
@@ -150,21 +150,13 @@ void SanitizeFood(FoodData& f)
     f.name = CutUtf8(f.name, 60);
     f.reason = CutUtf8(f.reason, 120);
 
-    // Unknown kind -> treat as not food.
-    // "offline" is the one extra kind. It is never sent by the AI (it is not in
-    // FoodKinds()): our own code sets it when the AI could not be reached and
-    // the word is not in the hand-written table.
     if (!Contains(FoodKinds(), f.kind) && f.kind != "offline")
     {
         f.kind = "not_food";
     }
 
-    // THE RULE: the three tiers can be served, everything else is refused.
-    // This is a game rule, so our code decides it, not the AI.
     f.isFood = (f.kind == "dish" || f.kind == "signature" || f.kind == "ingredient");
 
-    // The four tastes and their base values as two rows of pointers,
-    // so each rule below is written once instead of four times.
     int* tastes[] = { &f.sweet,     &f.salty,     &f.sour,     &f.spicy };
     int* bases[] = { &f.baseSweet, &f.baseSalty, &f.baseSour, &f.baseSpicy };
 
@@ -178,8 +170,6 @@ void SanitizeFood(FoodData& f)
 
         if (f.kind == "signature")
         {
-            // The details may change the taste, but only a little:
-            // "ramen with 10 chilies" can't become spicy 10.
             taste = ClampInt(taste, base - kSignatureRange, base + kSignatureRange);
         }
         else
@@ -188,16 +178,14 @@ void SanitizeFood(FoodData& f)
             {
                 taste = ClampInt(taste, 0, kIngredientMaxTaste);
             }
-            base = taste;   // only a signature has a base that differs from its tastes
+            base = taste;   
         }
     }
 
-    // One English name for the same food in every language.
-    // Lower case and trimmed like a cache key, so "Ramen " and "ramen" match.
     f.canonical = CutUtf8(NormalizeKey(f.canonical), 60);
     if (f.isFood && f.canonical.empty())
     {
-        f.canonical = CutUtf8(NormalizeKey(f.name), 60);   // AI left it empty: better than nothing
+        f.canonical = CutUtf8(NormalizeKey(f.name), 60);   
     }
 
     // Keep only known tags, no duplicates, at most 8.
@@ -217,8 +205,12 @@ void SanitizeFood(FoodData& f)
         f.cuisine = "other";
     }
 
-    // Something that can't be served has no stats at all,
-    // so nothing can leak into the battle by accident.
+    if (!Contains(CookMethods(), f.cookMethod))
+    {
+        f.cookMethod = CookMethods().front();
+    }
+
+    // Something that can't be served has no stats at all
     if (!f.isFood)
     {
         f.sweet = 0;
@@ -231,7 +223,7 @@ void SanitizeFood(FoodData& f)
         f.baseSpicy = 0;
         f.ingredients.clear();
         f.cuisine = "other";
-        f.canonical.clear();    // a refused word is never "the same dish" as anything
+        f.canonical.clear();   
     }
 }
 
@@ -250,15 +242,14 @@ json FoodToJson(const FoodData& f)
     j["base_salty"] = f.baseSalty;
     j["base_sour"] = f.baseSour;
     j["base_spicy"] = f.baseSpicy;
-    j["ingredients"] = f.ingredients;       // vector<string> -> JSON array
+    j["ingredients"] = f.ingredients;       
     j["cuisine"] = f.cuisine;
+	j["cook_method"] = f.cookMethod; 
     j["shape"] = f.shape;
     j["texture"] = f.texturePath;
     return j;
 }
 
-// Returns false instead of crashing when the JSON is broken
-// (missing field, "8" as a string instead of a number, etc).
 bool FoodFromJson(const json& j, FoodData& out)
 {
     try
@@ -282,6 +273,7 @@ bool FoodFromJson(const json& j, FoodData& out)
         out.shape = j.value("shape", "plate");
         out.texturePath = j.value("texture", "");
         out.cuisine = j.value("cuisine", "other");
+        out.cookMethod = j.value("cook_method", "fry");
 
         out.ingredients.clear();
         if (j.contains("ingredients") && j["ingredients"].is_array())
@@ -304,8 +296,6 @@ bool FoodFromJson(const json& j, FoodData& out)
     }
 }
 
-// What to tell the player when a word is refused.
-// One place for these texts, so the console test and the game show the same thing.
 const char* RefusalReason(const FoodData& f)
 {
     if (f.kind == "drink")       return "That's a drink. Serve a dish!";
@@ -314,7 +304,7 @@ const char* RefusalReason(const FoodData& f)
     if (f.kind == "extra_words") return "No hype words. Describe the recipe instead!";
     if (f.kind == "not_food")    return "That's not food!";
     if (f.kind == "offline")     return "The AI chef can't be reached. Try a famous dish.";
-    return "";                   // dish, signature, ingredient: not refused.
+    return "";                   
 }
 
 const char* SourceName(FoodSource s)

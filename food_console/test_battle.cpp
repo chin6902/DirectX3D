@@ -91,6 +91,7 @@ static void TestCacheAliases()
     chair.name = "chair";
     FoodData sig = Raw("signature", "tonkotsu ramen with chili oil", 1, 6, 0, 3, 1, 6, 0, 1);
     sig.name = "辣油とんこつラーメン";
+    sig.cookMethod = "boil";
 
     {
         FoodCache cache;
@@ -114,6 +115,7 @@ static void TestCacheAliases()
     Check("the signature is found after reloading", cache.Find("辣油とんこつラーメン", f));
     Check("its canonical is read back, not made from the name", f.canonical == "tonkotsu ramen with chili oil");
     Check("its base is read back (plain spicy 1, with details 3)", f.baseSpicy == 1 && f.spicy == 3);
+    Check("its cook method is read back", f.cookMethod == "boil");
 
     remove(path.c_str());
 }
@@ -153,6 +155,11 @@ static void TestTiers()
     noName.canonical = "";
     SanitizeFood(noName);
     Check("empty canonical -> made from the name", noName.canonical == "miso soup");
+
+    FoodData oddMethod = Raw("dish", "steak", 0, 5, 0, 0, 0, 5, 0, 0);
+    oddMethod.cookMethod = "microwave";
+    SanitizeFood(oddMethod);
+    Check("an unknown cook method becomes fry", oddMethod.cookMethod == "fry");
 
     Check("tier: ingredient x0.5", TierMultiplier("ingredient") == 0.5f);
     Check("tier: dish x1.0", TierMultiplier("dish") == 1.0f);
