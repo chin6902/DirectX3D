@@ -18,7 +18,6 @@ LastUpdate : 2026/12/01
 #include "enemy_manager.h"
 #include "game_enemy.h"
 #include "player_mode.h"
-#include "cooking.h"
 #include "plate_rack.h"
 
 static bool g_Visible = false;
@@ -191,8 +190,6 @@ void BattleUI_Draw()
 		}
 	}
 	ImGui::End();
-
-	Cooking_DrawUI();
 }
 
 #else

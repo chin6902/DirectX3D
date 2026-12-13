@@ -11,7 +11,8 @@ LastUpdate : 2026/11/21
 
 void FoodUI_SetVisible(bool visible);
 
-void FoodUI_Draw();
+void FoodUI_Draw();								
+void FoodUI_DrawInput(float x, float y, float width);
 
 void FoodUI_Open();		
 void FoodUI_Close();	

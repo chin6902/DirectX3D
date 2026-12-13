@@ -119,13 +119,10 @@ static void DrawInput()
 {
 	if (g_CloseRequest)
 	{
-		// Take the keyboard away from the text box if it still has it.
-		// What was typed stays, so the player can finish it next time.
 		ImGui::ClearActiveID();
 		g_CloseRequest = false;
 	}
 
-	// Closed = greyed out, and a mouse click can't open it either.
 	ImGui::BeginDisabled(!g_Open);
 
 	if (g_FocusRequest)
@@ -138,7 +135,6 @@ static void DrawInput()
 	bool enterPressed = ImGui::InputTextWithHint("##food_input", "Type a dish, then press Enter",
 		g_Input, sizeof(g_Input), ImGuiInputTextFlags_EnterReturnsTrue);
 
-	// The box stopped being typed in this frame: Enter, Esc, or a click elsewhere.
 	if (ImGui::IsItemDeactivated())
 	{
 		g_Open = false;
@@ -189,6 +185,34 @@ void FoodUI_Draw()
 		}
 	}
 	ImGui::End();		
+}
+
+void FoodUI_DrawInput(float x, float y, float width)
+{
+	const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove
+		| ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings;
+
+	ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
+
+	if (ImGui::Begin("##station_input", nullptr, flags))
+	{
+		ImGui::PushFont(nullptr, 26.0f);
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(255, 250, 235, 255));
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(40, 30, 25, 255));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, IM_COL32(160, 150, 135, 255));
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12.0f, 10.0f));
+
+		DrawInput();
+
+		ImGui::PopStyleVar(2);
+		ImGui::PopStyleColor(3);
+		ImGui::PopFont();
+
+		DrawStatus();
+	}
+	ImGui::End();
 }
 
 void FoodUI_Open()

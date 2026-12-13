@@ -25,6 +25,7 @@ LastUpdate : 2026/09/21
 #include <filesystem>		
 #include "food_ui.h"	
 #include "battle_ui.h"
+#include "kitchen_station.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -54,7 +55,7 @@ static void LoadFonts()
 
 static void (*g_DefaultSetImeData)(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*) = nullptr;
 
-// ImGui calls this whenever its IME data changes, e.g. a text box starts or stops being typed in.
+// ImGui calls this whenever its IME data change
 static void SetImeData(ImGuiContext* ctx, ImGuiViewport* viewport, ImGuiPlatformImeData* data)
 {
 	HWND hwnd = (HWND)viewport->PlatformHandleRaw;
@@ -134,6 +135,7 @@ void DebugUI_Begin()
 
 void DebugUI_Draw()
 {
+	KitchenStation_Draw();		
 	FoodUI_Draw();
 	BattleUI_Draw();
 

@@ -8,6 +8,7 @@ LastUpdate : 2026/11/30
 ============================================================================*/
 #include <algorithm>
 #include "player_camera.h"
+#include "config.h"
 
 using namespace DirectX;
 
@@ -27,6 +28,12 @@ void PlayerCamera::Update(float /*delta_time*/)
 {
 	XMFLOAT3 target = m_Target;
 	target.y = TARGET_HEIGHT;
+
+	const float half_height = m_Length * tanf(XMConvertToRadians(GetFov()) * 0.5f);
+	const float side = m_ScreenShift / (SCREEN_HEIGHT * 0.5f) * half_height;
+	const XMFLOAT3 right = GetGroundRight();
+	target.x += right.x * side;
+	target.z += right.z * side;
 
 	// start behind the target, tilt down (X), then orbit (Y)
 	const XMMATRIX rotation = XMMatrixRotationX(m_AngleX) * XMMatrixRotationY(m_AngleY);

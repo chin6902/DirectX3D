@@ -18,6 +18,7 @@ LastUpdate : 2026/12/10
 #include "food_system.h"
 #include "AIService.h"
 #include "game_battle.h"
+#include "kitchen_station.h"
 
 static constexpr float PREP_WEIGHT = 0.3f;
 static constexpr float MAIN_WEIGHT = 0.7f;
@@ -103,7 +104,7 @@ static CookQuality Grade(float total)
 static CookingInput ReadInput(float dt)
 {
 	CookingInput in;
-	Canvas_ScreenToPanel(InputMouse_GetX(), InputMouse_GetY(), &in.x, &in.y);
+	KitchenStation_ScreenToWork(InputMouse_GetX(), InputMouse_GetY(), &in.x, &in.y);
 	if (g_HasPrev && dt > 0.0f)
 	{
 		in.vx = (in.x - g_PrevX) / dt;
@@ -197,9 +198,6 @@ void Cooking_DrawUI()
 		return;
 	}
 
-	Canvas_Begin();
-	Canvas_Panel();
-
 	char title[160];
 	if (g_InMain)
 	{
@@ -214,7 +212,7 @@ void Cooking_DrawUI()
 
 	g_Game->Draw();
 
-	Canvas_Text(16.0f, PANEL_H - 28.0f, "[Backspace] cancel", { 150, 150, 150 });
+	Canvas_Text(16.0f, PANEL_H + 10.0f, "[Backspace] cancel", { 150, 150, 150 });
 }
 
 bool Cooking_IsActive()

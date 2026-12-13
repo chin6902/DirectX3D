@@ -212,6 +212,7 @@
     <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
+    <ClInclude Include="kitchen_station.h" />
     <ClInclude Include="plate_rack.h" />
     <ClInclude Include="player_mode.h" />
     <ClInclude Include="game_object.h" />
@@ -315,6 +316,7 @@
     <ClCompile Include="input_mouse.cpp" />
     <ClCompile Include="input_xinput.cpp" />
     <ClCompile Include="keyboard.cpp" />
+    <ClCompile Include="kitchen_station.cpp" />
     <ClCompile Include="light.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="map_block.cpp" />

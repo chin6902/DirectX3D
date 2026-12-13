@@ -46,6 +46,7 @@ LastUpdate : 2026/06/24
 #include "game_player.h"
 #include "player_mode.h"
 #include "cooking.h"
+#include "kitchen_station.h"
 #include "food_ui.h"	
 #include "battle_ui.h"
 #include "game_event.h"
@@ -139,6 +140,7 @@ void Game_Initialize()
 	PlayerMode_Initialize();
 	Cooking_Initialize();	
 	PlateRack_Initialize();
+	KitchenStation_Initialize();
 
 	CircleShadow_Initialize();
 	Light_Initialize();
@@ -168,6 +170,7 @@ void Game_Finalize()
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
+	KitchenStation_Finalize();
 	PlateRack_Finalize();
 	Cooking_Finalize();
 	PlayerMode_Finalize();
@@ -237,6 +240,7 @@ void Game_Update(float delta_time)
 		g_RunTime += delta_time;
 
 		PlayerMode_Update(delta_time);
+		KitchenStation_Update(delta_time);
 		const float world_dt = GameTime_Scale(delta_time);
 
 		GameEvent_Dispatch();
@@ -294,6 +298,7 @@ void Game_Update(float delta_time)
 			GamePlayerBullet_Fire(spawnPos, dir);
 		}
 
+		PlayerCamera_Get().SetScreenShift(KitchenStation_GetCameraShift());
 		PlayerCamera_Get().SetTargetPosition(GamePlayer_GetPosition());
 		PlayerCamera_Get().Update(delta_time);
 

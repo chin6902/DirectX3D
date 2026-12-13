@@ -198,7 +198,7 @@ public:
 			else
 			{
 				m_DropTimer = DROP_DELAY;
-				m_FoodY = PANEL_H + 40.0f;					// fell off the panel
+				m_FoodY = PANEL_H + 40.0f;					
 				m_Last = "Dropped!";
 			}
 		}
@@ -206,7 +206,6 @@ public:
 
 	void Draw() const override
 	{
-		// Heat colour: pale -> golden -> dark.
 		const float h = m_Heat;
 		CanvasColor food = { 235, 220, 170 };
 		if (h > 0.45f) food = { 230, 180, 90 };
@@ -214,7 +213,7 @@ public:
 		if (h > 1.0f)  food = { 120, 70, 30 };
 
 		Canvas_Box(m_FoodX, m_FoodY, FOOD_W, FOOD_H, m_Angle, food);
-		// The pan, seen from the side, and its handle.
+
 		Canvas_Box(m_PanX, PAN_Y + 8.0f, PAN_HALF * 2.0f + 20.0f, 16.0f, 0.0f, kDark);
 		Canvas_Box(m_PanX + PAN_HALF + 50.0f, PAN_Y + 4.0f, 70.0f, 10.0f, -0.15f, { 90, 60, 40 });
 
@@ -238,9 +237,9 @@ public:
 class StrainerShake : public CookingGame
 {
 	static constexpr float Y = 230.0f;
-	static constexpr float MIN_SWING = 50.0f;		// distance between two turns that counts
-	static constexpr float TURN_BACK = 8.0f;		// how far back before it counts as a turn
-	static constexpr float TOO_FAST = 3000.0f;	// mouse speed that spills noodles
+	static constexpr float MIN_SWING = 50.0f;	
+	static constexpr float TURN_BACK = 8.0f;	
+	static constexpr float TOO_FAST = 3000.0f;	
 	static constexpr int   MAX_DROPS = 24;
 
 	struct Drop { float x, y, vx, vy; bool live; };
@@ -249,9 +248,9 @@ class StrainerShake : public CookingGame
 	int   m_Shakes = 0;
 	int   m_Spills = 0;
 	float m_X = 200.0f;
-	int   m_Dir = 0;				// +1 moving right, -1 left, 0 not started
-	float m_TurnX = 200.0f;			// where the last turn happened
-	float m_Extreme = 200.0f;		// furthest point of this swing
+	int   m_Dir = 0;				
+	float m_TurnX = 200.0f;			
+	float m_Extreme = 200.0f;		
 	float m_SpillCooldown = 0.0f;
 	Drop  m_Drops[MAX_DROPS] = {};
 	const char* m_Last = "";
@@ -300,7 +299,7 @@ public:
 
 		if (!in.down)
 		{
-			m_Dir = 0;		// let go: the next swing starts fresh
+			m_Dir = 0;		
 			return;
 		}
 
@@ -363,12 +362,12 @@ class PotStir : public CookingGame
 {
 	static constexpr float CX = 200.0f, CY = 235.0f;
 	static constexpr float RADIUS = 120.0f;
-	static constexpr float ZONE_MIN = 30.0f;		// too close to the middle: no angle
+	static constexpr float ZONE_MIN = 30.0f;		
 	static constexpr float ZONE_MAX = 170.0f;
-	static constexpr float MAX_SPEED = 4.0f * PI;	// radians per second (2 turns per second)
+	static constexpr float MAX_SPEED = 4.0f * PI;	
 
-	float m_Needed;		// turns
-	float m_Total = 0.0f;			// radians stirred, both directions count
+	float m_Needed;		
+	float m_Total = 0.0f;			
 	float m_PrevAngle = 0.0f;
 	bool  m_HasPrev = false;
 	int   m_Splashes = 0;

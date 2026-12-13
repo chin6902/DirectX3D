@@ -30,14 +30,13 @@ int main()
     cout << "key loaded: " << apiKey.size() << " characters" << endl << endl;   // never print the key itself
 
     // expectCuisine, expectCanonical and expectMethod: "" = not checked.
-    // (A row with only 4 values leaves expectMethod empty: not checked.)
     struct Test { string word; string expect; string expectCuisine; string expectCanonical; string expectMethod = ""; };
     vector<Test> tests =
     {
         // one or two dishes from each cuisine
         { "ラーメン",                                    "dish", "japanese", "ramen", "boil" },
-        { "カレーライス",                                "dish", "japanese", "" },   // from India, but the Japanese form
-        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   // fry or stew: both fair
+        { "カレーライス",                                "dish", "japanese", "" },   \
+        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   
         { "四川火鍋",                                    "dish", "chinese", "" },
         { "kimchi",                                     "dish", "korean", "kimchi", "raw" },
         { "bibimbap",                                   "dish", "korean", "" },
