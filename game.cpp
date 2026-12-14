@@ -424,7 +424,6 @@ void Game_Draw()
 
 void Game_DrawDebugUI()
 {
-	DepthShadow_DrawDebugUI();
 }
 #endif
 

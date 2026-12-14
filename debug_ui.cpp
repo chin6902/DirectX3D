@@ -136,13 +136,13 @@ void DebugUI_Begin()
 void DebugUI_Draw()
 {
 	KitchenStation_Draw();		
-	FoodUI_Draw();
-	BattleUI_Draw();
 
 	if (!DebugMode_IsActive()) { return; }
 	Game_DrawDebugUI();
-	FreeCamera_Get().DrawDebugUI();
-	GameObject_DrawDebugUI();
+	FoodUI_Draw();
+	BattleUI_Draw();
+	//FreeCamera_Get().DrawDebugUI();
+	//GameObject_DrawDebugUI();
 }
 
 void DebugUI_End()
@@ -167,7 +167,7 @@ bool DebugUI_WantsTextInput()
 	return ImGui::GetIO().WantTextInput;
 }
 
-#else // Release: stubs
+#else 
 
 bool DebugUI_Initialize(HWND) { return true; }
 void DebugUI_Finalize() {}
