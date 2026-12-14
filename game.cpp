@@ -42,6 +42,7 @@ LastUpdate : 2026/06/24
 
 #include "billboard.h"
 #include "circle_shadow.h"
+#include "depth_shadow.h"
 
 #include "game_player.h"
 #include "player_mode.h"
@@ -91,6 +92,7 @@ static void EnterEndState(bool cleared);
 static int g_TextureID_Potion{ -1 };
 static RenderTarget g_SceneRT;
 static constexpr float SCENE_CLEAR_COLOR[4] = { 0.2f, 0.4f, 0.8f, 1.0f };
+static constexpr XMFLOAT3 LIGHT_DIRECTION{ -0.5f, -0.8f, 1.0f };        
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();
@@ -108,6 +110,7 @@ void Game_Initialize()
 	Texture_Load("Ground", L"assets/textures/stone.png", true);
 	g_TextureID_Potion = Texture_Load(L"assets/textures/potion.png", true);
 	RenderTarget_Create(g_SceneRT, "rt/scene", SCREEN_WIDTH, SCREEN_HEIGHT);
+	DepthShadow_Initialize();
 
 	ShaderConstant_Get3D().Initialize();
 	GameText_Initialize();
@@ -189,6 +192,7 @@ void Game_Finalize()
 	CameraManager_SetActive(nullptr);
 	GamePlayer_Finalize();
 
+	DepthShadow_Finalize();
 	RenderTarget_Release(g_SceneRT);
 	Texture_Release("Ground");
 	Texture_Release(g_TextureID_Potion);
@@ -348,10 +352,12 @@ void Game_Update(float delta_time)
 
 void Game_Draw()
 {
+	DepthShadow_Begin(LIGHT_DIRECTION, GamePlayer_GetPosition());
 	RenderTarget_Begin(g_SceneRT, SCENE_CLEAR_COLOR);
 	// --- 3D ---
 	ShaderConstant_Get3D().Bind();
 	ShaderManager_Bind(kShader_3D);
+	DepthShadow_Bind();
 	Light_SetDirectionalLight({ -0.5f, -0.8f, 1.0f }, { 0.8f, 0.8f, 0.8f, 1.0f }, { 0.4f, 0.4f, 0.4f, 1.0f });
 
 	Sampler_SetFilter(kSamplerFilter_Anisotropic);
@@ -397,6 +403,7 @@ void Game_Draw()
 
 void Game_DrawDebugUI()
 {
+	DepthShadow_DrawDebugUI();
 }
 #endif
 

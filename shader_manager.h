@@ -11,10 +11,11 @@ LastUpdate : 2026/11/19
 
 enum ShaderKind
 {
-	kShader_3D,            
-	kShader_Primitive3D,  
-	kShader_Billboard,    
-	kShader_2D,           
+	kShader_3D,
+	kShader_Primitive3D,
+	kShader_Billboard,
+	kShader_2D,
+	kShader_ShadowDepth,
 	kShader_Max,
 };
 

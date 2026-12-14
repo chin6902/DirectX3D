@@ -43,10 +43,11 @@ struct ShaderInfo
 
 static const ShaderInfo SHADER_TABLE[] =
 {
-	{ "assets/shaders/shader_vertex_3d.cso",          "assets/shaders/shader_pixel_3d.cso",          LAYOUT_3D,     ARRAYSIZE(LAYOUT_3D)     }, // kShader_3D
-	{ "assets/shaders/shader_vertex_primitive3D.cso", "assets/shaders/shader_pixel_primitive3D.cso", LAYOUT_POS,    ARRAYSIZE(LAYOUT_POS)    }, // kShader_Primitive3D
+	{ "assets/shaders/shader_vertex_3d.cso",          "assets/shaders/shader_pixel_3d.cso",          LAYOUT_3D,		ARRAYSIZE(LAYOUT_3D)     }, // kShader_3D
+	{ "assets/shaders/shader_vertex_primitive3D.cso", "assets/shaders/shader_pixel_primitive3D.cso", LAYOUT_POS,	ARRAYSIZE(LAYOUT_POS)    }, // kShader_Primitive3D
 	{ "assets/shaders/shader_vertex_billboard.cso",   "assets/shaders/shader_pixel_billboard.cso",   LAYOUT_POS_UV, ARRAYSIZE(LAYOUT_POS_UV) }, // kShader_Billboard
 	{ "assets/shaders/shader_vertex_2d.cso",          "assets/shaders/shader_pixel_2d.cso",          LAYOUT_POS_UV, ARRAYSIZE(LAYOUT_POS_UV) }, // kShader_2D
+	{ "assets/shaders/shader_vertex_shadow.cso",      "assets/shaders/shader_pixel_shadow.cso",      LAYOUT_3D,		ARRAYSIZE(LAYOUT_3D)     }, // kShader_ShadowDepth
 };
 
 static_assert(ARRAYSIZE(SHADER_TABLE) == kShader_Max, "SHADER_TABLE must have one row per ShaderKind");
@@ -61,7 +62,7 @@ bool ShaderManager_Initialize()
 		const ShaderInfo& info = SHADER_TABLE[i];
 
 		if (!g_VertexShaders[i].Load(info.vs_file, info.layout, info.layout_count)) { return false; }
-		if (!g_PixelShaders[i].Load(info.ps_file)) { return false; }
+		if (info.ps_file && !g_PixelShaders[i].Load(info.ps_file)) { return false; } 
 	}
 	return true;
 }

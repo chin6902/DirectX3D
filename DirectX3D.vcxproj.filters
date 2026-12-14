@@ -581,6 +581,9 @@
     <ClCompile Include="kitchen_station.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="depth_shadow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="shader_vertex_3d.hlsl">
@@ -605,6 +608,9 @@
       <Filter>Shader Files</Filter>
     </FxCompile>
     <FxCompile Include="shader_vertex_billboard.hlsl">
+      <Filter>Shader Files</Filter>
+    </FxCompile>
+    <FxCompile Include="shader_vertex_shadow.hlsl">
       <Filter>Shader Files</Filter>
     </FxCompile>
   </ItemGroup>
