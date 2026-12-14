@@ -51,7 +51,7 @@ void Canvas_Shadow(float x, float ground_y, float rx, float height)
 void Canvas_Cylinder(float x, float top_y, float rx, float depth, CanvasColor side, CanvasColor top)
 {
 	const float ry = rx * SQUASH;
-	Canvas_HalfEllipse(x, top_y + depth, rx, ry, Shade(side, 0.8f));		// the round bottom edge
+	Canvas_HalfEllipse(x, top_y + depth, rx, ry, side);		
 	Canvas_Box(x, top_y + depth * 0.5f, rx * 2.0f, depth, 0.0f, side);		// the side
 	Canvas_Ellipse(x, top_y, rx, ry, top);									// the top
 }

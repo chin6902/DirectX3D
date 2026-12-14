@@ -120,6 +120,35 @@ static CookingInput ReadInput(float dt)
 	return in;
 }
 
+static void DrawCounter()
+{
+	const float WALL = 140.0f;		
+	Canvas_Box(PANEL_W * 0.5f, WALL * 0.5f, PANEL_W, WALL, 0.0f, { 58, 62, 72 });
+	for (float y = 35.0f; y < WALL; y += 35.0f)
+	{
+		Canvas_Line(0.0f, y, PANEL_W, y, { 48, 52, 60 }, 2.0f);
+	}
+	for (float x = 50.0f; x < PANEL_W; x += 50.0f)
+	{
+		Canvas_Line(x, 0.0f, x, WALL, { 48, 52, 60 }, 2.0f);
+	}
+
+	Canvas_Box(PANEL_W * 0.5f, (WALL + PANEL_H) * 0.5f, PANEL_W, PANEL_H - WALL, 0.0f, { 150, 110, 75 });
+
+	for (float x = 40.0f; x < PANEL_W; x += 40.0f)
+	{
+		float frontX = PANEL_W * 0.5f + (x - PANEL_W * 0.5f) * 1.6f;
+		float frontY = PANEL_H;
+		if (frontX < 0.0f || frontX > PANEL_W)
+		{
+			const float side = (frontX < 0.0f) ? 0.0f : PANEL_W;
+			frontY = WALL + (PANEL_H - WALL) * (side - x) / (frontX - x);
+			frontX = side;
+		}
+		Canvas_Line(x, WALL, frontX, frontY, { 135, 98, 66 }, 2.0f);
+	}
+	Canvas_Line(0.0f, WALL, PANEL_W, WALL, { 185, 145, 105 }, 3.0f);	
+}
 
 void Cooking_Initialize()
 {
@@ -197,6 +226,8 @@ void Cooking_DrawUI()
 	{
 		return;
 	}
+
+	DrawCounter();
 
 	char title[160];
 	if (g_InMain)

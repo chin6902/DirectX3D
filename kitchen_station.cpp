@@ -60,7 +60,6 @@ static float       g_ResultTimer = 0.0f;
 static WorkContent g_Content = kWork_Input;
 static InputMode   g_PrevMode = kInput_Explore;
 
-// Starts slow, ends slow.
 static float Ease(float t)
 {
 	return t * t * (3.0f - 2.0f * t);
@@ -100,7 +99,7 @@ void KitchenStation_Update(float real_delta_time)
 	}
 	else if (g_PrevMode == kInput_Cooking)
 	{
-		g_Content = kWork_Result;		// cooking just ended: show how it went
+		g_Content = kWork_Result;		
 		g_ResultTimer = RESULT_SECONDS;
 	}
 	g_PrevMode = mode;
@@ -114,7 +113,6 @@ void KitchenStation_Update(float real_delta_time)
 
 float KitchenStation_GetCameraShift()
 {
-	// Half of what the station covers: the world is centred in what is left.
 	return Ease(g_Slide) * (STATION_W + MARGIN) * 0.5f;
 }
 
