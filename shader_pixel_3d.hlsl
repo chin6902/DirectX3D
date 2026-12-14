@@ -76,6 +76,8 @@ float4 main(PS_IN input) : SV_TARGET
     float rim = pow(1.0f - facing, RIM_POWER) * rim_strength;
 
     float shadow = ShadowFactor(input.posLight);
+    float ndl = saturate(dot(N, -light_directionW.xyz));
+    shadow = lerp(1.0f - shadow_strength, shadow, saturate(ndl * 4.0f));
 
     float alpha = tex.a * input.color.a * color.a; // texture * vertex * constant
     return float4((diffuse + ambient) * shadow + RIM_COLOR * rim, alpha);

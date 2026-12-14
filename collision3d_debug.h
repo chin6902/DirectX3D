@@ -15,6 +15,7 @@ void Collision3D_Debug_Initialize();
 void Collision3D_Debug_Finalize();
 
 void Collision3D_Debug_Add(const CollisionAABB& aabb);
+void Collision3D_Debug_SetEnabled(bool enabled);
 void Collision3D_Debug_Draw();
 
 #endif

@@ -22,6 +22,7 @@ static ID3D11Buffer* g_pVertexBuffer{ nullptr };
 static ID3D11DepthStencilState* g_pDepthStateOff{ nullptr };
 static XMFLOAT3 g_LineBuffer[LINE_COUNT_MAX * 2]{};
 static unsigned int g_LineCount{ 0 };
+static bool g_Enabled{ true };
 
 void Collision3D_Debug_Initialize()
 {
@@ -54,7 +55,7 @@ static void AddLine(const XMFLOAT3& a, const XMFLOAT3& b)
 
 void Collision3D_Debug_Add(const CollisionAABB& aabb)
 {
-    if (!DebugMode_IsActive()) { return; }   
+    if (!g_Enabled || !DebugMode_IsActive()) { return; }
 
     const XMFLOAT3& c = aabb.GetCenter();
     const float hx = aabb.GetHalfWidth();
@@ -84,6 +85,11 @@ void Collision3D_Debug_Add(const CollisionAABB& aabb)
     {
         AddLine(p[e[0]], p[e[1]]);
     }
+}
+
+void Collision3D_Debug_SetEnabled(bool enabled)
+{
+    g_Enabled = enabled;
 }
 
 void Collision3D_Debug_Draw()

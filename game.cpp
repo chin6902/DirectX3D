@@ -352,13 +352,27 @@ void Game_Update(float delta_time)
 
 void Game_Draw()
 {
+#ifdef _DEBUG
+	Collision3D_Debug_SetEnabled(false); 
+#endif
 	DepthShadow_Begin(LIGHT_DIRECTION, GamePlayer_GetPosition());
+	GameMap_Draw();
+	GameObject_Draw();
+	EnemyManager_Draw();
+	GamePlayer_Draw();
+	DepthShadow_End();
+#ifdef _DEBUG
+	Collision3D_Debug_SetEnabled(true);
+#endif
+
+	// --- render target ---
 	RenderTarget_Begin(g_SceneRT, SCENE_CLEAR_COLOR);
+
 	// --- 3D ---
 	ShaderConstant_Get3D().Bind();
 	ShaderManager_Bind(kShader_3D);
-	DepthShadow_Bind();
-	Light_SetDirectionalLight({ -0.5f, -0.8f, 1.0f }, { 0.8f, 0.8f, 0.8f, 1.0f }, { 0.4f, 0.4f, 0.4f, 1.0f });
+	DepthShadow_Bind();   
+	Light_SetDirectionalLight(LIGHT_DIRECTION, { 0.8f, 0.8f, 0.8f, 1.0f }, { 0.4f, 0.4f, 0.4f, 1.0f });
 
 	Sampler_SetFilter(kSamplerFilter_Anisotropic);
 
@@ -378,7 +392,7 @@ void Game_Draw()
 	Grid_Draw();
 
 	GamePlayerBullet_Draw();
-	GameExplosion_Draw();	
+	GameExplosion_Draw();
 
 	ShaderManager_Bind(kShader_Billboard);
 	Billboard_Flush();
@@ -389,6 +403,7 @@ void Game_Draw()
 	Collision3D_Debug_Draw();
 #endif
 
+	// --- render target end ---
 	RenderTarget_End();
 	Sprite_Draw(g_SceneRT.texture_id, 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 

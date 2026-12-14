@@ -39,7 +39,7 @@ static XMFLOAT4X4 g_LightViewProj{};
 static float g_Area{ 30.0f };      // ライトカメラが写す範囲（ワールド単位の幅・高さ）
 static float g_Distance{ 20.0f };  // 中心からライトカメラまでの距離
 static float g_Strength{ 0.5f };
-static float g_Bias{ 0.0015f };
+static float g_Bias{ 0.0005f };
 
 static constexpr float SHADOW_NEAR{ 0.1f };
 
