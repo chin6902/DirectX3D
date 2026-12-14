@@ -37,26 +37,23 @@ static const CanvasColor kGreen = { 110, 210, 110 };
 static const CanvasColor kRed = { 230, 90, 70 };
 static const CanvasColor kBlue = { 120, 180, 255 };
 
-// A gas stove seen from above at an angle: the steel plate and the burner.
 static void DrawStove(float x, float y, float rx)
 {
-	Canvas_Ellipse(x, y + 6.0f, rx + 14.0f, (rx + 14.0f) * SQUASH + 6.0f, { 40, 40, 44 });		// its front edge
+	Canvas_Ellipse(x, y + 6.0f, rx + 14.0f, (rx + 14.0f) * SQUASH + 6.0f, { 40, 40, 44 });		
 	Canvas_Ellipse(x, y, rx + 14.0f, (rx + 14.0f) * SQUASH, { 70, 70, 76 });
 	Canvas_EllipseRing(x, y, rx * 0.55f, rx * 0.55f * SQUASH, { 30, 30, 34 }, 4.0f);
 	Canvas_Ellipse(x, y, rx * 0.2f, rx * 0.2f * SQUASH, { 30, 30, 34 });
 }
 
-// Flames on a ring round the burner, flickering with `time`. Draw them BEFORE the pan or pot:
-// it covers their tips, so they always stay under it.
 static void DrawFlames(float x, float y, float rx, float time)
 {
 	const int COUNT = 12;
-	for (int pass = 0; pass < 2; pass++)		// the back half first, then the front half
+	for (int pass = 0; pass < 2; pass++)		
 	{
 		for (int i = 0; i < COUNT; i++)
 		{
 			const float a = i * 2.0f * PI / COUNT;
-			const bool front = sinf(a) > 0.0f;		// y grows downwards: sin > 0 is nearer to us
+			const bool front = sinf(a) > 0.0f;		
 			if (front != (pass == 1)) continue;
 
 			const float fx = x + cosf(a) * rx;
@@ -68,9 +65,6 @@ static void DrawFlames(float x, float y, float rx, float time)
 	}
 }
 
-// ============================================================
-// Main: pan flip (fry). Flick up when golden, catch it in the pan.
-// ============================================================
 class PanFlip : public CookingGame
 {
 	static constexpr float PAN_Y = 330.0f;
@@ -224,9 +218,6 @@ public:
 	const char* GetHint() const override { return "Hold the button, flick UP when golden, then catch it"; }
 };
 
-// ============================================================
-// Main: strainer (boil). Shake left and right, not too hard.
-// ============================================================
 class StrainerShake : public CookingGame
 {
 	static constexpr float Y = 230.0f;
@@ -430,17 +421,15 @@ public:
 	const char* GetHint() const override { return "Hold the button and shake left and right"; }
 };
 
-// ============================================================
-// Main: stir the pot (stew, boil, bake). Circles, not too fast.
-// ============================================================
 class PotStir : public CookingGame
 {
 	static constexpr float CX = 200.0f, CY = 215.0f;
 	static constexpr float POT_DEPTH = 90.0f;
 	static constexpr float RADIUS = 120.0f;
-	static constexpr float ZONE_MIN = 30.0f;
-	static constexpr float ZONE_MAX = 170.0f;
-	static constexpr float MAX_SPEED = 4.0f * PI;
+	static constexpr float ZONE_MIN = 20.0f;		
+	static constexpr float ZONE_MAX = 260.0f;		
+	static constexpr float MAX_SPEED = 6.0f * PI;	
+	static constexpr float SMOOTH = 8.0f;			
 
 	float m_Needed;
 	float m_Total = 0.0f;
@@ -448,8 +437,9 @@ class PotStir : public CookingGame
 	bool  m_HasPrev = false;
 	int   m_Splashes = 0;
 	float m_SplashTimer = 0.0f;
+	float m_Speed = 0.0f;			
 	float m_LadleAngle = 0.0f;
-	float m_Time = 0.0f;			// only for the flames
+	float m_Time = 0.0f;			
 	const char* m_Last = "";
 
 public:
@@ -460,12 +450,12 @@ public:
 		m_SplashTimer -= dt;
 		m_Time += dt;
 
-		// The pot is drawn squashed: un-squash the mouse, so a circle round the ellipse counts as a circle.
 		const float dx = in.x - CX, dy = (in.y - CY) / SQUASH;
 		const float dist = sqrtf(dx * dx + dy * dy);
 		if (!in.down || dist < ZONE_MIN || dist > ZONE_MAX || dt <= 0.0f)
 		{
 			m_HasPrev = false;
+			m_Speed = 0.0f;
 			return;
 		}
 
@@ -478,7 +468,9 @@ public:
 			d = atan2f(sinf(d), cosf(d));
 			m_Total += fabsf(d);
 
-			if (fabsf(d) / dt > MAX_SPEED && m_SplashTimer <= 0.0f)
+			// Follow the speed a little each frame: a short average instead of one frame.
+			m_Speed += (fabsf(d) / dt - m_Speed) * std::min(SMOOTH * dt, 1.0f);
+			if (m_Speed > MAX_SPEED && m_SplashTimer <= 0.0f)
 			{
 				m_Splashes++;
 				m_SplashTimer = 0.4f;
@@ -535,9 +527,6 @@ public:
 	const char* GetHint() const override { return "Hold the button and stir in circles"; }
 };
 
-// ============================================================
-// Main: season (grill, raw). Each quick down-stroke is one shake; too hard is too salty.
-// ============================================================
 class SeasonShake : public CookingGame
 {
 	static constexpr float DOWN_SPEED = 700.0f;
@@ -644,10 +633,8 @@ public:
 };
 
 // ============================================================
-// The factory: main minigames by cooking method
+// factory
 // ============================================================
-
-// One maker function per minigame.
 using MakeGame = std::unique_ptr<CookingGame>(*)(const FoodData& food);
 
 static bool IsSignature(const FoodData& food)
@@ -660,25 +647,30 @@ static std::unique_ptr<CookingGame> MakeStrainer(const FoodData& food) { return 
 static std::unique_ptr<CookingGame> MakeStir(const FoodData& food) { return std::make_unique<PotStir>(IsSignature(food)); }
 static std::unique_ptr<CookingGame> MakeSeason(const FoodData& food) { return std::make_unique<SeasonShake>(IsSignature(food)); }
 
-// bake (the pot: mixing the batter) and raw (season) borrow a minigame until they get their own.
+struct GameChoice
+{
+	MakeGame    make;
+	const char* needs;
+};
+
 struct MethodGames
 {
 	const char* method;
-	MakeGame    games[2];
+	GameChoice  games[2];
 	int         count;
 };
 
 static const MethodGames kMethodGames[] =
 {
-	{ "fry",{ MakePan },                1 },
-	{ "boil",{ MakeStrainer },			1 },
-	{ "stew",{ MakeStir },              1 },
-	{ "grill",{ MakeSeason },			1 },
-	{ "bake",{ MakeStir },              1 },
-	{ "raw",{ MakeSeason },             1 },
-};
+	{ "fry",{ { MakePan, nullptr } },                                 1 },
+	{ "boil",{ { MakeStrainer, "noodles" },{ MakeStir, nullptr } },   2 },		
+	{ "stew",{ { MakeStir, nullptr } },                               1 },
+	{ "grill",{ { MakePan, nullptr },{ MakeSeason, nullptr } },       2 },
+	{ "bake",{ { MakeStir, nullptr } },                               1 },
+	{ "raw",{ { MakeSeason, nullptr } },                              1 },
+}; 
 
-// A random maker, but not `last` again when there is another choice.
+// A random maker
 static MakeGame PickRandom(const MakeGame* list, int count, MakeGame last)
 {
 	std::uniform_int_distribution<int> range(0, count - 1);
@@ -696,11 +688,24 @@ std::unique_ptr<CookingGame> CookingGame_CreateFor(const FoodData& food)
 {
 	for (const MethodGames& row : kMethodGames)
 	{
-		if (food.cookMethod == row.method)
+		if (food.cookMethod != row.method)
 		{
-			g_Last = PickRandom(row.games, row.count, g_Last);
-			return g_Last(food);
+			continue;
 		}
+
+		MakeGame allowed[2]{};
+		int count = 0;
+		for (int i = 0; i < row.count; i++)
+		{
+			const GameChoice& choice = row.games[i];
+			if (choice.needs == nullptr || HasIngredient(food, choice.needs))
+			{
+				allowed[count++] = choice.make;
+			}
+		}
+
+		g_Last = PickRandom(allowed, count, g_Last);
+		return g_Last(food);
 	}
-	return MakePan(food);		// not reached: SanitizeFood keeps cookMethod in the list
+	return MakePan(food);		
 }

@@ -29,7 +29,7 @@ struct Taste
 
 enum CookQuality
 {
-	kCook_Burnt,
+	kCook_Bad,
 	kCook_Good,
 	kCook_Perfect,
 	kCook_Max,

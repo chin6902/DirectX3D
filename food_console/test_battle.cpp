@@ -170,10 +170,10 @@ static void TestTiers()
 static void TestCooking()
 {
     cout << endl;
-    Check("cook: Burnt x0.8", CookMultiplier(kCook_Burnt) == 0.8f);
+    Check("cook: Bad x0.8", CookMultiplier(kCook_Bad) == 0.8f);
     Check("cook: Good x1.0", CookMultiplier(kCook_Good) == 1.0f);
     Check("cook: Perfect x1.2", CookMultiplier(kCook_Perfect) == 1.2f);
-    Check("cook: names", string(CookQualityName(kCook_Perfect)) == "Perfect" && string(CookQualityName(kCook_Burnt)) == "Burnt");
+    Check("cook: names", string(CookQualityName(kCook_Perfect)) == "Perfect" && string(CookQualityName(kCook_Bad)) == "Bad");
 
     FoodData mapo = Dish("mapo tofu", 1, 6, 0, 7, "chinese", {});
     FoodData even = Dish("even", 0, 5, 5, 0, "other", {});

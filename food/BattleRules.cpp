@@ -34,7 +34,7 @@ struct CookRow
 
 static const CookRow kCookRows[kCook_Max]
 {
-	{ "Burnt",   0.8f },
+	{ "Bad",     0.8f },
 	{ "Good",    1.0f },
 	{ "Perfect", 1.2f },
 };

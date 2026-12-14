@@ -98,7 +98,7 @@ static CookQuality Grade(float total)
 {
 	if (total >= GRADE_PERFECT) return kCook_Perfect;
 	if (total >= GRADE_GOOD)    return kCook_Good;
-	return kCook_Burnt;
+	return kCook_Bad;
 }
 
 static CookingInput ReadInput(float dt)
