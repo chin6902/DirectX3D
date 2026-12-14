@@ -1,6 +1,6 @@
 /*============================================================================
 Contents   :  [cooking_game.h]
-              
+
 Author     : Chin Qing You
 LastUpdate : 2026/12/10
 -----------------------------------------------------------------------------
@@ -37,7 +37,6 @@ public:
 };
 
 //factory
-std::unique_ptr<CookingGame> CookingGame_CreatePrep();
 std::unique_ptr<CookingGame> CookingGame_CreateFor(const FoodData& food);
 
 #endif#pragma once

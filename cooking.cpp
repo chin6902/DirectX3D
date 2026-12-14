@@ -19,20 +19,20 @@ LastUpdate : 2026/12/10
 #include "AIService.h"
 #include "game_battle.h"
 #include "kitchen_station.h"
+#include "cook_spot.h"
+#include "game_player.h"
+#include "enemy_manager.h"
+#include "game_enemy.h"
 
-static constexpr float PREP_WEIGHT = 0.3f;
-static constexpr float MAIN_WEIGHT = 0.7f;
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
 
 static bool     g_Active = false;
 static int      g_RequestId = -1;
-static bool     g_HasFood = false;	
+static bool     g_HasFood = false;
 static FoodData g_Food;
 
-static std::unique_ptr<CookingGame> g_Game;	
-static bool  g_InMain = false;			
-static float g_PrepScore = 0.0f;
+static std::unique_ptr<CookingGame> g_Game;		
 
 // The mouse, last frame 
 static float g_PrevX = 0.0f, g_PrevY = 0.0f;
@@ -43,6 +43,7 @@ static void End()
 	g_Active = false;
 	g_RequestId = -1;
 	g_Game.reset();
+	CookSpot_Remove();
 }
 
 static const FoodResult* FindResult(int id)
@@ -86,7 +87,7 @@ static void OnFood(const FoodData& food)
 	}
 	if (food.kind == "ingredient")
 	{
-		PutOnRack(food, kCook_Good);	
+		PutOnRack(food, kCook_Good);
 		return;
 	}
 	g_Food = food;
@@ -100,7 +101,6 @@ static CookQuality Grade(float total)
 	return kCook_Burnt;
 }
 
-// The mouse in panel coordinates, with its speed.
 static CookingInput ReadInput(float dt)
 {
 	CookingInput in;
@@ -120,35 +120,6 @@ static CookingInput ReadInput(float dt)
 	return in;
 }
 
-static void DrawCounter()
-{
-	const float WALL = 140.0f;		
-	Canvas_Box(PANEL_W * 0.5f, WALL * 0.5f, PANEL_W, WALL, 0.0f, { 58, 62, 72 });
-	for (float y = 35.0f; y < WALL; y += 35.0f)
-	{
-		Canvas_Line(0.0f, y, PANEL_W, y, { 48, 52, 60 }, 2.0f);
-	}
-	for (float x = 50.0f; x < PANEL_W; x += 50.0f)
-	{
-		Canvas_Line(x, 0.0f, x, WALL, { 48, 52, 60 }, 2.0f);
-	}
-
-	Canvas_Box(PANEL_W * 0.5f, (WALL + PANEL_H) * 0.5f, PANEL_W, PANEL_H - WALL, 0.0f, { 150, 110, 75 });
-
-	for (float x = 40.0f; x < PANEL_W; x += 40.0f)
-	{
-		float frontX = PANEL_W * 0.5f + (x - PANEL_W * 0.5f) * 1.6f;
-		float frontY = PANEL_H;
-		if (frontX < 0.0f || frontX > PANEL_W)
-		{
-			const float side = (frontX < 0.0f) ? 0.0f : PANEL_W;
-			frontY = WALL + (PANEL_H - WALL) * (side - x) / (frontX - x);
-			frontX = side;
-		}
-		Canvas_Line(x, WALL, frontX, frontY, { 135, 98, 66 }, 2.0f);
-	}
-	Canvas_Line(0.0f, WALL, PANEL_W, WALL, { 185, 145, 105 }, 3.0f);	
-}
 
 void Cooking_Initialize()
 {
@@ -165,10 +136,12 @@ void Cooking_Start(int request_id)
 	g_Active = true;
 	g_RequestId = request_id;
 	g_HasFood = false;
-	g_InMain = false;
-	g_PrepScore = 0.0f;
 	g_HasPrev = false;
-	g_Game = CookingGame_CreatePrep();
+	g_Game.reset();
+
+	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
+	const DirectX::XMFLOAT3 bossPos = boss ? boss->GetPosition() : DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f };
+	CookSpot_Spawn(GamePlayer_GetPosition(), bossPos);
 }
 
 void Cooking_Cancel()
@@ -185,7 +158,7 @@ void Cooking_Update(float real_delta_time)
 {
 	if (!g_Active) return;
 
-	if(InputKeyboard_IsTrigger(KK_BACK))
+	if (InputKeyboard_IsTrigger(KK_BACK))
 	{
 		Cooking_Cancel();
 		return;
@@ -203,47 +176,88 @@ void Cooking_Update(float real_delta_time)
 		}
 	}
 
-	g_Game->Update(real_delta_time, ReadInput(real_delta_time));
-
-	if (!g_InMain && g_HasFood && g_Game->IsDone())
+	if (!g_Game)
 	{
-		g_PrepScore = g_Game->GetScore();
-		g_Game = CookingGame_CreateFor(g_Food);
-		g_InMain = true;
+		if (g_HasFood && CookSpot_IsPlayerInside())
+		{
+			g_Game = CookingGame_CreateFor(g_Food);
+			g_HasPrev = false;
+		}
 		return;
 	}
 
-	if (g_InMain && g_Game->IsDone())
+	// if (!CookSpot_IsPlayerInside()) return;
+
+	g_Game->Update(real_delta_time, ReadInput(real_delta_time));
+
+	if (g_Game->IsDone())
 	{
-		const float total = PREP_WEIGHT * g_PrepScore + MAIN_WEIGHT * g_Game->GetScore();
-		PutOnRack(g_Food, Grade(total));
+		PutOnRack(g_Food, Grade(g_Game->GetScore()));
 	}
+}
+
+static void DrawCounter()
+{
+	const float WALL = 140.0f;	
+	Canvas_Box(PANEL_W * 0.5f, WALL * 0.5f, PANEL_W, WALL, 0.0f, { 58, 62, 72 });
+	for (float y = 35.0f; y < WALL; y += 35.0f)
+	{
+		Canvas_Line(0.0f, y, PANEL_W, y, { 48, 52, 60 }, 2.0f);
+	}
+	for (float x = 50.0f; x < PANEL_W; x += 50.0f)
+	{
+		Canvas_Line(x, 0.0f, x, WALL, { 48, 52, 60 }, 2.0f);
+	}
+
+	Canvas_Box(PANEL_W * 0.5f, (WALL + PANEL_H) * 0.5f, PANEL_W, PANEL_H - WALL, 0.0f, { 150, 110, 75 });
+	// Plank lines that spread out towards us: the counter looks flat and deep.
+	// A line that would leave the panel is cut where it meets the side.
+	for (float x = 40.0f; x < PANEL_W; x += 40.0f)
+	{
+		float frontX = PANEL_W * 0.5f + (x - PANEL_W * 0.5f) * 1.6f;
+		float frontY = PANEL_H;
+		if (frontX < 0.0f || frontX > PANEL_W)
+		{
+			const float side = (frontX < 0.0f) ? 0.0f : PANEL_W;
+			frontY = WALL + (PANEL_H - WALL) * (side - x) / (frontX - x);
+			frontX = side;
+		}
+		Canvas_Line(x, WALL, frontX, frontY, { 135, 98, 66 }, 2.0f);
+	}
+	Canvas_Line(0.0f, WALL, PANEL_W, WALL, { 185, 145, 105 }, 3.0f);	// the counter's back edge
 }
 
 void Cooking_DrawUI()
 {
-	if (!g_Active)
+	if (!g_Game)
 	{
 		return;
 	}
-
 	DrawCounter();
 
 	char title[160];
-	if (g_InMain)
-	{
-		snprintf(title, sizeof(title), "%s: %s", g_Game->GetName(), g_Food.name.c_str());
-	}
-	else
-	{
-		snprintf(title, sizeof(title), "%s%s", g_Game->GetName(), (g_Game->IsDone() && !g_HasFood) ? "   (the chef is thinking...)" : "");
-	}
+	snprintf(title, sizeof(title), "%s: %s (%s)", g_Game->GetName(), g_Food.name.c_str(), g_Food.cookMethod.c_str());
 	Canvas_Text(16.0f, 12.0f, title, { 255, 230, 160 });
 	Canvas_Text(16.0f, 32.0f, g_Game->GetHint(), { 200, 200, 200 });
 
 	g_Game->Draw();
 
 	Canvas_Text(16.0f, PANEL_H + 10.0f, "[Backspace] cancel", { 150, 150, 150 });
+}
+
+bool Cooking_IsCooking()
+{
+	return g_Active && g_Game != nullptr;
+}
+
+bool Cooking_IsWaitingForAI()
+{
+	return g_Active && !g_HasFood;
+}
+
+const char* Cooking_GetDishName()
+{
+	return g_HasFood ? g_Food.name.c_str() : "";
 }
 
 bool Cooking_IsActive()

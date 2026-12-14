@@ -15,8 +15,8 @@ LastUpdate : 2026/12/08
 #include "food_ui.h"
 #include "cooking.h"
 
-static constexpr float FOCUS_SECONDS = 8.0f;
-static constexpr float REFILL_SECONDS = 12.0f;
+static constexpr float FOCUS_SECONDS = 15.0f;
+static constexpr float REFILL_SECONDS = 6.0f;
 static constexpr float FOCUS_MIN_START = 0.25f;
 
 static const float kModeTimeScale[kInput_Max] = {
@@ -66,6 +66,14 @@ void PlayerMode_Update(float real_delta_time)
 	case kInput_Explore:
 		g_Gauge = std::min(1.0f, g_Gauge + real_delta_time / REFILL_SECONDS);
 
+		// A dish was sent: the player runs to the stove in Explore, cooking starts there.
+		Cooking_Update(real_delta_time);
+		if (Cooking_IsCooking())
+		{
+			SetMode(kInput_Cooking);
+			break;
+		}
+
 		if (InputKeyboard_IsTrigger(KK_ENTER) && PlayerMode_CanFocus())
 		{
 			SetMode(kInput_Focus);
@@ -87,17 +95,13 @@ void PlayerMode_Update(float real_delta_time)
 			if (id >= 0)
 			{
 				Cooking_Start(id);
-				SetMode(kInput_Cooking);
 			}
-			else
-			{
-				SetMode(kInput_Explore);
-			}
+			SetMode(kInput_Explore);
 		}
 		break;
 	case kInput_Cooking:
 		Cooking_Update(real_delta_time);
-		if (!Cooking_IsActive())
+		if (!Cooking_IsCooking())
 		{
 			SetMode(kInput_Explore);
 		}
@@ -121,7 +125,7 @@ float PlayerMode_GetFocusGauge()
 
 bool PlayerMode_CanFocus()
 {
-	return g_Gauge >= FOCUS_MIN_START;
+	return g_Gauge >= FOCUS_MIN_START && !Cooking_IsActive();
 }
 
 bool PlayerMode_IsMouseLook()

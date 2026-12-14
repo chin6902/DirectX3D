@@ -54,6 +54,7 @@ LastUpdate : 2026/06/24
 #include "game_battle.h"
 #include "game_time.h"
 #include "plate_rack.h"
+#include "cook_spot.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
@@ -144,8 +145,9 @@ void Game_Initialize()
 	Cooking_Initialize();	
 	PlateRack_Initialize();
 	KitchenStation_Initialize();
-
 	CircleShadow_Initialize();
+	CookSpot_Initialize();
+
 	Light_Initialize();
 	// --- UI ---
 	MouseUI_Initialize();
@@ -181,7 +183,8 @@ void Game_Finalize()
 	GameEvent_Finalize();
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
-	
+
+	CookSpot_Finalize();
 	CircleShadow_Finalize();
 	Light_Finalize();
 	Billboard_Finalize();
@@ -245,6 +248,7 @@ void Game_Update(float delta_time)
 
 		PlayerMode_Update(delta_time);
 		KitchenStation_Update(delta_time);
+		CookSpot_Update(delta_time);
 		const float world_dt = GameTime_Scale(delta_time);
 
 		GameEvent_Dispatch();
@@ -385,6 +389,8 @@ void Game_Draw()
 	EnemyManager_Draw();
 	GamePlayer_Draw();
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
+
+	CookSpot_Draw();
 
 	// --- primitives (world-space lines) ---
 	ShaderManager_Bind(kShader_Primitive3D);

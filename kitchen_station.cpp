@@ -17,20 +17,23 @@ LastUpdate : 2026/12/15
 #include "player_mode.h"
 #include "game_battle.h"
 #include "BattleRules.h"
+#include "cook_spot.h"
 
 // --- Layout
 static constexpr float STATION_W = 480.0f;
-static constexpr float MARGIN = 16.0f;						
+static constexpr float MARGIN = 16.0f;
 static constexpr float LEFT = SCREEN_WIDTH - MARGIN - STATION_W;
 static constexpr float TICKET_H = 170.0f;
-static constexpr float WORK_Y = TICKET_H + 12.0f;			
-static constexpr float WORK_H = PANEL_H + 48.0f;			
-static constexpr float INPUT_H = 250.0f;					
-static constexpr float GAME_X = (STATION_W - PANEL_W) * 0.5f;	
+static constexpr float WORK_Y = TICKET_H + 12.0f;
+static constexpr float WORK_H = PANEL_H + 48.0f;
+static constexpr float INPUT_H = 250.0f;
+static constexpr float GAME_X = (STATION_W - PANEL_W) * 0.5f;
 static constexpr float GAME_Y = 8.0f;
 
 static constexpr float SLIDE_SECONDS = 0.15f;
-static constexpr float RESULT_SECONDS = 1.2f;			
+static constexpr float RESULT_SECONDS = 1.2f;
+static constexpr float NOTE_SECONDS = 2.0f;
+static constexpr float NOTE_H = 56.0f;
 
 static const CanvasColor kPaper = { 250, 243, 225, 240 };
 static const CanvasColor kInk = { 45, 35, 30 };
@@ -55,11 +58,14 @@ enum WorkContent
 };
 
 static bool        g_Visible = false;
-static float       g_Slide = 0.0f;			
+static float       g_Slide = 0.0f;
 static float       g_ResultTimer = 0.0f;
 static WorkContent g_Content = kWork_Input;
 static InputMode   g_PrevMode = kInput_Explore;
+static bool        g_WasWaiting = false;	
+static float       g_NoteTimer = 0.0f;		
 
+// Starts slow, ends slow.
 static float Ease(float t)
 {
 	return t * t * (3.0f - 2.0f * t);
@@ -77,6 +83,8 @@ void KitchenStation_Initialize()
 	g_ResultTimer = 0.0f;
 	g_Content = kWork_Input;
 	g_PrevMode = kInput_Explore;
+	g_WasWaiting = false;
+	g_NoteTimer = 0.0f;
 }
 
 void KitchenStation_Finalize()
@@ -99,10 +107,19 @@ void KitchenStation_Update(float real_delta_time)
 	}
 	else if (g_PrevMode == kInput_Cooking)
 	{
-		g_Content = kWork_Result;		
+		g_Content = kWork_Result;		// cooking just ended: show how it went
 		g_ResultTimer = RESULT_SECONDS;
 	}
 	g_PrevMode = mode;
+
+	// The dish ended before cooking (refused, cancelled): show the message for a moment.
+	const bool waiting = Cooking_IsActive() && !Cooking_IsCooking();
+	if (g_WasWaiting && !waiting && !Cooking_IsCooking())
+	{
+		g_NoteTimer = NOTE_SECONDS;
+	}
+	g_WasWaiting = waiting;
+	g_NoteTimer -= real_delta_time;
 
 	g_ResultTimer -= real_delta_time;
 	const bool open = (mode != kInput_Explore) || g_ResultTimer > 0.0f;
@@ -113,6 +130,7 @@ void KitchenStation_Update(float real_delta_time)
 
 float KitchenStation_GetCameraShift()
 {
+	// Half of what the station covers: the world is centred in what is left.
 	return Ease(g_Slide) * (STATION_W + MARGIN) * 0.5f;
 }
 
@@ -203,6 +221,35 @@ static void DrawResultCard()
 	Canvas_Text(24.0f, 70.0f, Battle_GetMessage(), { 245, 245, 245 }, 22.0f, STATION_W - 48.0f);
 }
 
+// Under the ticket, while the work card is folded: on the way to the stove, or why the dish ended.
+static void DrawNote()
+{
+	const bool waiting = Cooking_IsActive() && !Cooking_IsCooking();
+	if (g_Slide > 0.0f || (!waiting && g_NoteTimer <= 0.0f))
+	{
+		return;
+	}
+
+	Canvas_Begin(LEFT, MARGIN + WORK_Y);
+	Canvas_Panel(STATION_W, NOTE_H, kCard, kBrass);
+	if (!waiting)
+	{
+		Canvas_Text(16.0f, 16.0f, Battle_GetMessage(), { 245, 245, 245 });
+	}
+	else if (Cooking_IsWaitingForAI() && CookSpot_IsPlayerInside())
+	{
+		Canvas_Text(16.0f, 16.0f, "The chef is thinking...", { 255, 230, 160 });
+	}
+	else
+	{
+		char text[96];
+		snprintf(text, sizeof(text), "Go to the stove!  %s", Cooking_GetDishName());
+		Canvas_Text(16.0f, 6.0f, text, { 255, 180, 80 }, 24.0f);
+		Canvas_Text(16.0f, 34.0f, "[Backspace] cancel", { 150, 150, 150 }, 15.0f);
+	}
+	Canvas_Begin(LEFT, MARGIN);
+}
+
 void KitchenStation_Draw()
 {
 	if (!g_Visible)
@@ -212,6 +259,7 @@ void KitchenStation_Draw()
 
 	Canvas_Begin(LEFT, MARGIN);
 	DrawTicket();
+	DrawNote();
 
 	if (g_Slide <= 0.0f)
 	{

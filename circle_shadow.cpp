@@ -32,10 +32,10 @@ void CircleShadow_Initialize()
 {
 	// 地面に寝かせる：XY ではなく XZ 平面（y = 0）、三角形ストリップ順
 	Vertex v[NUM_VERTEX]{
-		{ { -0.5f, 0.0f, -0.5f }, { 0.0f, 1.0f } },  // 手前左
-		{ { -0.5f, 0.0f,  0.5f }, { 0.0f, 0.0f } },  // 奥左
-		{ {  0.5f, 0.0f, -0.5f }, { 1.0f, 1.0f } },  // 手前右
-		{ {  0.5f, 0.0f,  0.5f }, { 1.0f, 0.0f } },  // 奥右
+		{ { -0.5f, 0.0f, -0.5f },{ 0.0f, 1.0f } },  // 手前左
+		{ { -0.5f, 0.0f,  0.5f },{ 0.0f, 0.0f } },  // 奥左
+		{ { 0.5f, 0.0f, -0.5f },{ 1.0f, 1.0f } },  // 手前右
+		{ { 0.5f, 0.0f,  0.5f },{ 1.0f, 0.0f } },  // 奥右
 	};
 
 	D3D11_BUFFER_DESC bd{
@@ -57,7 +57,12 @@ void CircleShadow_Finalize()
 
 void CircleShadow_Draw(const DirectX::XMFLOAT3& position, const DirectX::XMFLOAT2& scale)
 {
-	RenderState_SetDepth(kDepth_ReadOnly);  
+	CircleShadow_DrawDecal(g_TextureID, position, scale, { 0.0f, 0.0f, 0.0f, 0.3f });
+}
+
+void CircleShadow_DrawDecal(int texture_id, const DirectX::XMFLOAT3& position, const DirectX::XMFLOAT2& scale, const DirectX::XMFLOAT4& color)
+{
+	RenderState_SetDepth(kDepth_ReadOnly);
 	RenderState_SetBlend(kBlend_Alpha);
 	RenderState_SetCull(kCull_None);
 	Sampler_SetFilter(kSamplerFilter_Linear, kSamplerAddress_Clamp);
@@ -72,16 +77,16 @@ void CircleShadow_Draw(const DirectX::XMFLOAT3& position, const DirectX::XMFLOAT
 	static constexpr float LIFT{ 0.01f };
 
 	XMMATRIX world =
-		XMMatrixScaling(scale.x, 1.0f, scale.y) *   
+		XMMatrixScaling(scale.x, 1.0f, scale.y) *
 		XMMatrixTranslation(position.x, position.y + LIFT, position.z);
 
-	ShaderConstant_Get3D().SetColor({ 0.0f, 0.0f, 0.0f, 0.3f }); 
+	ShaderConstant_Get3D().SetColor(color);
 	ShaderConstant_Get3D().SetWorldMatrix(world);
 	ShaderConstant_Get3D().SetUVMatrix(XMMatrixIdentity());
 	ShaderConstant_Get3D().Bind();
-	Texture_SetTexture(g_TextureID);
+	Texture_SetTexture(texture_id);
 
 	ctx->Draw(NUM_VERTEX, 0);
 
-	ShaderConstant_Get3D().SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); 
+	ShaderConstant_Get3D().SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
 }

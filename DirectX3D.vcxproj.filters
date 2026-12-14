@@ -318,6 +318,9 @@
     <ClInclude Include="kitchen_station.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="cook_spot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -582,6 +585,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="depth_shadow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="cook_spot.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
