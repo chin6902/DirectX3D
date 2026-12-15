@@ -29,7 +29,7 @@ struct BillboardEntry
 	int texture_id{-1};
 	XMFLOAT3 position{};
 	BillboardDrawParams params;
-	float depth{};      // how far in front of the camera, filled in at flush
+	float depth{};      
 };
 
 static constexpr int NUM_VERTEX{ 4 };
@@ -149,11 +149,13 @@ void Billboard_Flush()
 
 		ShaderConstant_Get3D().SetWorldMatrix(world);
 		ShaderConstant_Get3D().SetUVMatrix(uv);
+		ShaderConstant_Get3D().SetColor(p.color);
 		Texture_SetTexture(e.texture_id);
 
 		ctx->Draw(NUM_VERTEX, 0);
 	}
 
+	ShaderConstant_Get3D().SetColor({1.0f, 1.0f, 1.0f, 1.0f});
 	ShaderConstant_Get3D().SetUVMatrix(XMMatrixIdentity());
 	
 	g_EntryCount = 0;

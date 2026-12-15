@@ -35,7 +35,6 @@ static unsigned int g_Size{ 0 };
 static int g_TextureID{ TEXTURE_INVALID_ID };
 static XMFLOAT4X4 g_LightViewProj{};
 
-// 調整用
 static float g_Area{ 30.0f };      // ライトカメラが写す範囲（ワールド単位の幅・高さ）
 static float g_Distance{ 20.0f };  // 中心からライトカメラまでの距離
 static float g_Strength{ 0.31f };

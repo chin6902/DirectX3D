@@ -43,6 +43,7 @@ LastUpdate : 2026/06/24
 #include "billboard.h"
 #include "circle_shadow.h"
 #include "depth_shadow.h"
+#include "render_target.h"
 
 #include "game_player.h"
 #include "player_mode.h"
@@ -60,7 +61,7 @@ LastUpdate : 2026/06/24
 #include "game_enemy.h"
 #include "game_playerBullet.h"
 #include "game_explosion.h"
-#include "render_target.h"
+#include "serve_projectile.h"
 
 using namespace DirectX;
 
@@ -131,6 +132,7 @@ void Game_Initialize()
 	Billboard_Initialize();
 	GamePlayerBullet_Initialize();
 	GameExplosion_Initialize();
+	ServeProjectile_Initialize();
 
 	GameEvent_Initialize();
 	GameEvent_Subscribe(kGameEvent_BossDefeated, []() {EnterEndState(true); });
@@ -181,6 +183,7 @@ void Game_Finalize()
 	PlayerMode_Finalize();
 	EnemyManager_Finalize();
 	GameEvent_Finalize();
+	ServeProjectile_Finalize();
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
 
@@ -258,6 +261,7 @@ void Game_Update(float delta_time)
 		// --- Game Update ---
 		GameMap_Update(world_dt);
 		GamePlayerBullet_Update(world_dt);
+		ServeProjectile_Update(world_dt);
 		Battle_Update(world_dt);
 		PlateRack_Update();
 
@@ -399,6 +403,7 @@ void Game_Draw()
 
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();
+	ServeProjectile_Draw();
 
 	ShaderManager_Bind(kShader_Billboard);
 	Billboard_Flush();

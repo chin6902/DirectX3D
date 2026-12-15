@@ -17,6 +17,7 @@ struct BillboardDrawParams
 	DirectX::XMFLOAT2 size{ 1.0f, 1.0f };
 	DirectX::XMFLOAT2 pivot{ 0.5f, 0.5f };   
 	DirectX::XMFLOAT4 uv_rect{ 0.0f, 0.0f, 1.0f, 1.0f };  // u, v, width, height
+	DirectX::XMFLOAT4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
 };
 
 inline constexpr DirectX::XMFLOAT2 BILLBOARD_PIVOT_CENTER{ 0.5f, 0.5f };

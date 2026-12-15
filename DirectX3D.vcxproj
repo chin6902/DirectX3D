@@ -243,6 +243,7 @@
     <ClInclude Include="result.h" />
     <ClInclude Include="sampler.h" />
     <ClInclude Include="scene.h" />
+    <ClInclude Include="serve_projectile.h" />
     <ClInclude Include="shader_constant.h" />
     <ClInclude Include="shader_manager.h" />
     <ClInclude Include="shader_pixel.h" />
@@ -337,6 +338,7 @@
     <ClCompile Include="result.cpp" />
     <ClCompile Include="sampler.cpp" />
     <ClCompile Include="scene.cpp" />
+    <ClCompile Include="serve_projectile.cpp" />
     <ClCompile Include="shader_constant.cpp" />
     <ClCompile Include="shader_manager.cpp" />
     <ClCompile Include="shader_pixel.cpp" />
