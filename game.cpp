@@ -93,7 +93,7 @@ static void EnterEndState(bool cleared);
 static int g_TextureID_Potion{ -1 };
 static RenderTarget g_SceneRT;
 static constexpr float SCENE_CLEAR_COLOR[4] = { 0.2f, 0.4f, 0.8f, 1.0f };
-static constexpr XMFLOAT3 LIGHT_DIRECTION{ -0.5f, -0.8f, 1.0f };        
+static constexpr XMFLOAT3 LIGHT_DIRECTION{ -0.5f, -0.9f, 1.0f };        
 
 void Collision_BulletsVsObjects();
 void Collision_BulletsVsMapObject();

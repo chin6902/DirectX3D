@@ -111,7 +111,7 @@ static void DrawInventory()
 	}
 }
 
-static void DrawSelectedTotal(const FoodData* foods[], int count)
+static void DrawSelectedTotal(const FoodData* foods[], const int slots[], int count)
 {
 	const Order& order = Battle_GetOrder();
 	Taste total = AddTaste(foods, count);
@@ -129,8 +129,12 @@ static void DrawSelectedTotal(const FoodData* foods[], int count)
 		ImGui::TextColored(reached ? COLOR_OK : COLOR_LOW, " %s %d / %d",
 			TasteName(k), total.value[k], order.need.value[k]);
 	}
-	ImGui::SameLine();
-	ImGui::TextDisabled("  x%g", count > 0 ? DishMultiplier(count) : 0.0f);
+	if (count > 0)
+	{
+		const ServeResult r = Battle_PreviewServe(slots, count);
+		ImGui::SameLine();
+		ImGui::TextDisabled("  -> %s %.1f", r.met ? (r.critical ? "critical" : "hit") : (r.partial ? "partial" : "miss"), r.damage);
+	}
 }
 
 static void DrawServe()
@@ -144,9 +148,9 @@ static void DrawServe()
 		foods[i] = &Battle_GetSlot(slots[i]);
 	}
 
-	DrawSelectedTotal(foods, count);
+	DrawSelectedTotal(foods, slots, count);
 
-	ImGui::BeginDisabled(count == 0);
+	ImGui::BeginDisabled(count == 0 || Battle_IsServing());
 	if (ImGui::Button("Serve (F)", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)))
 	{
 		PlateRack_Serve();

@@ -9,7 +9,8 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
-#include<cstdio>
+#include <cstdio>
+#include <cmath>
 #include "BattleRules.h"
 #include "FoodCache.h"
 
@@ -183,6 +184,21 @@ static void TestCooking()
     Check("no taste at all -> -1", StrongestTaste(none) == -1);
 }
 
+// One food in a serve: Good and served for the first time, unless told otherwise.
+static ServeFood S(const FoodData& food, CookQuality quality = kCook_Good, int timesServed = 0)
+{
+    ServeFood f;
+    f.food = &food;
+    f.quality = quality;
+    f.timesServed = timesServed;
+    return f;
+}
+
+static bool Near(float a, float b)
+{
+    return fabsf(a - b) < 0.001f;
+}
+
 static void TestRules()
 {
     FoodData hotpot = Dish("sichuan hot pot", 0, 7, 0, 10, "chinese", { "beef", "chili", "garlic" });
@@ -193,59 +209,96 @@ static void TestRules()
     Order spicy10 = MakeOrder(0, 0, 0, 10, "", "");
 
     {
-        const FoodData* foods[] = { &mapo, &curry };
+        const ServeFood foods[] = { S(mapo), S(curry) };
         ServeResult r = JudgeServe(spicy10, foods, 2);
-        Check("mapo tofu + curry (spicy 11) meets spicy 10", r.met);
-        Check("2 dishes do 10 x 1.5 = 15", r.damage == 15.0f);
+        Check("mapo tofu + curry (spicy 11) meets spicy 10", r.met && !r.critical);
+        Check("2 first-time dishes do 10 x 1.2 = 12", Near(r.damage, 12.0f));
         cout << "      " << ServeMessage(spicy10, r, foods, 2) << endl;
     }
     {
-        const FoodData* foods[] = { &hotpot };
+        const ServeFood foods[] = { S(hotpot) };
         ServeResult r = JudgeServe(spicy10, foods, 1);
-        Check("1 hot pot meets spicy 10 and does 10 x 3 = 30", r.met && r.damage == 30.0f);
+        Check("1 hot pot alone meets spicy 10: critical, 10 x 1.2 x 2 = 24", r.met && r.critical && Near(r.damage, 24.0f));
     }
     {
-        const FoodData* foods[] = { &hotpot, &mapo, &curry };
+        const ServeFood foods[] = { S(hotpot, kCook_Perfect) };
+        ServeResult r = JudgeServe(spicy10, foods, 1);
+        Check("Perfect cook: 10 x 1.2 x 1.2 x 2 = 28.8", Near(r.damage, 28.8f) && r.perfect);
+    }
+    {
+        const ServeFood foods[] = { S(hotpot, kCook_Good, 1) };
+        Check("2nd time served: 10 x 0.8 x 2 = 16", Near(JudgeServe(spicy10, foods, 1).damage, 16.0f));
+        const ServeFood again[] = { S(hotpot, kCook_Good, 5) };
+        Check("6th time served: 10 x 0.6 x 2 = 12", Near(JudgeServe(spicy10, again, 1).damage, 12.0f));
+    }
+    {
+        const ServeFood foods[] = { S(hotpot), S(mapo), S(curry) };
         ServeResult r = JudgeServe(spicy10, foods, 3);
-        Check("3 dishes do 10 x 1 = 10", r.met && r.damage == 10.0f);
+        Check("3 dishes: no critical, 10 x 1.2 = 12", r.met && !r.critical && Near(r.damage, 12.0f));
     }
     {
-        const FoodData* foods[] = { &mapo };
+        const ServeFood foods[] = { S(hotpot, kCook_Perfect, 0), S(mapo, kCook_Bad, 2) };
+        ServeResult r = JudgeServe(spicy10, foods, 2);
+        Check("averaged per food: (1.2 x 1.2 + 0.6 x 0.8) / 2 x 10 = 9.6", Near(r.damage, 9.6f));
+    }
+    {
+        const ServeFood foods[] = { S(mapo) };
         ServeResult r = JudgeServe(spicy10, foods, 1);
-        Check("mapo tofu alone (spicy 7) misses spicy 10", !r.met && r.damage == 0.0f);
-        Check("the miss marks spicy as too low", !r.tasteOK[TASTE_SPICY] && r.tasteOK[TASTE_SWEET]);
+        Check("mapo tofu alone (spicy 7 = 70 %): partial, half of 12 = 6", !r.met && r.partial && Near(r.damage, 6.0f));
+        Check("the partial marks spicy as too low", !r.tasteOK[TASTE_SPICY] && r.tasteOK[TASTE_SWEET]);
+        cout << "      " << ServeMessage(spicy10, r, foods, 1) << endl;
+    }
+    {
+        const ServeFood foods[] = { S(ramen) };
+        ServeResult r = JudgeServe(spicy10, foods, 1);
+        Check("ramen (spicy 1) is a miss: no damage", !r.met && !r.partial && r.damage == 0.0f);
         cout << "      " << ServeMessage(spicy10, r, foods, 1) << endl;
     }
     {
         Order japaneseSpicy = MakeOrder(0, 0, 0, 10, "", "japanese");
-        const FoodData* foods[] = { &hotpot };
+        const ServeFood foods[] = { S(hotpot) };
         ServeResult r = JudgeServe(japaneseSpicy, foods, 1);
-        Check("wrong cuisine is still a hit, at half damage (15)", r.met && !r.cuisineOK && r.damage == 15.0f);
+        Check("wrong cuisine is still a hit, at half damage (12)", r.met && !r.cuisineOK && Near(r.damage, 12.0f));
         cout << "      " << ServeMessage(japaneseSpicy, r, foods, 1) << endl;
     }
     {
         Order japaneseSalty = MakeOrder(0, 10, 0, 0, "", "japanese");
-        const FoodData* foods[] = { &ramen, &curry };
+        const ServeFood foods[] = { S(ramen), S(curry) };
         ServeResult r = JudgeServe(japaneseSalty, foods, 2);
-        Check("every dish japanese = full damage", r.met && r.cuisineOK && r.damage == 15.0f);
+        Check("every dish japanese = full damage (12)", r.met && r.cuisineOK && Near(r.damage, 12.0f));
 
-        const FoodData* mixed[] = { &ramen, &mapo };
+        const ServeFood mixed[] = { S(ramen), S(mapo) };
         r = JudgeServe(japaneseSalty, mixed, 2);
-        Check("one chinese dish among them = half damage", r.met && !r.cuisineOK && r.damage == 7.5f);
+        Check("one chinese dish among them = half damage (6)", r.met && !r.cuisineOK && Near(r.damage, 6.0f));
     }
     {
         Order garlicSalty = MakeOrder(0, 5, 0, 0, "garlic", "");
-        const FoodData* foods[] = { &ramen };
+        const ServeFood foods[] = { S(ramen) };
         ServeResult r = JudgeServe(garlicSalty, foods, 1);
-        Check("missing garlic is a miss, even with salty reached", !r.met && !r.ingredientOK && r.tasteOK[TASTE_SALTY]);
+        Check("missing garlic is a miss, even with salty reached (no partial either)", !r.met && !r.partial && !r.ingredientOK && r.tasteOK[TASTE_SALTY]);
         cout << "      " << ServeMessage(garlicSalty, r, foods, 1) << endl;
 
-        const FoodData* withGarlic[] = { &ramen, &mapo };
+        const ServeFood withGarlic[] = { S(ramen), S(mapo) };
         r = JudgeServe(garlicSalty, withGarlic, 2);
         Check("garlic in one of two dishes is enough", r.met && r.ingredientOK);
     }
     {
-        const FoodData* foods[] = { &hotpot };
+        FoodData sig = Dish("tonkotsu ramen with chili oil", 1, 6, 0, 10, "japanese", { "noodles", "chili" });
+        sig.kind = "signature";
+        const ServeFood foods[] = { S(sig, kCook_Perfect) };
+        ServeResult r = JudgeServe(spicy10, foods, 1, true);
+        Check("the biggest serve is clamped to 4 x 10 = 40", Near(r.damage, 40.0f) && r.signature && r.firstTime);
+
+        FoodData chili = Dish("chili", 0, 0, 0, 3, "other", { "chili" });
+        chili.kind = "ingredient";
+        Order japaneseSpicy4 = MakeOrder(0, 0, 0, 4, "", "japanese");
+        const ServeFood tiny[] = { S(chili, kCook_Bad, 9) };
+        ServeResult r2 = JudgeServe(japaneseSpicy4, tiny, 1);		// 10 x 0.24 x 0.5 (partial) x 0.5 (cuisine) = 0.6
+        Check("the smallest hit still does at least 1", r2.partial && Near(r2.damage, 1.0f));
+    }
+    {
+        const ServeFood foods[] = { S(hotpot) };
+        Check("the boss's opening: x1.5 (24 -> 36)", Near(JudgeServe(spicy10, foods, 1, true).damage, 36.0f));
         Check("0 dishes is never a hit", !JudgeServe(spicy10, foods, 0).met);
         Check("4 dishes is never a hit", !JudgeServe(spicy10, foods, 4).met);
     }
@@ -296,11 +349,11 @@ static void TestOrdersOffline(const string& path)
                     {
                         continue;                   // same as a pick with b, skip it
                     }
-                    const FoodData* foods[MAX_SERVE];
+                    ServeFood foods[MAX_SERVE];
                     int count = 0;
-                    foods[count++] = &dishes[a];
-                    if (b >= 0) { foods[count++] = &dishes[b]; }
-                    if (c >= 0) { foods[count++] = &dishes[c]; }
+                    foods[count++] = S(dishes[a]);
+                    if (b >= 0) { foods[count++] = S(dishes[b]); }
+                    if (c >= 0) { foods[count++] = S(dishes[c]); }
 
                     ServeResult r = JudgeServe(order, foods, count);
                     if (r.damage > best)
@@ -309,7 +362,7 @@ static void TestOrdersOffline(const string& path)
                         bestNames.clear();
                         for (int i = 0; i < count; i++)
                         {
-                            bestNames += (i > 0 ? " + " : "") + foods[i]->name;
+                            bestNames += (i > 0 ? " + " : "") + foods[i].food->name;
                         }
                     }
                 }
@@ -328,11 +381,11 @@ int main()
     SetConsoleOutputCP(CP_UTF8);
 #endif
 
-    //TestRules();
-	//TestTiers();
-	//TestCacheAliases(); 
-    //TestOrdersOffline("../food/foods_fallback.json");
-	TestCooking();
+    TestRules();
+    TestTiers();
+    TestCacheAliases();
+    TestOrdersOffline("../food/foods_fallback.json");
+    TestCooking();
 
     cout << endl << (g_Failures == 0 ? "All tests passed." : to_string(g_Failures) + " FAILED") << endl;
     return g_Failures == 0 ? 0 : 1;

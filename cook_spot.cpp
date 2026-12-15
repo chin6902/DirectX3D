@@ -21,7 +21,7 @@ using namespace DirectX;
 static constexpr float RADIUS = 2.0f;			
 static constexpr float MIN_DISTANCE = 10.0f;	
 static constexpr float MAX_DISTANCE = 14.0f;
-static constexpr float BOSS_SPACE = 6.0f;		
+static constexpr float BOSS_SPACE = 10.0f;		
 static constexpr float FIELD_HALF = 21.0f;		
 static constexpr int   TRIES = 20;
 

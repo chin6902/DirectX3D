@@ -6,10 +6,10 @@ LastUpdate : 2026/12/07
 -----------------------------------------------------------------------------
 
 ============================================================================*/
+#include "game_event.h"
+
 #include <algorithm>
 #include <vector>
-
-#include "game_event.h"
 
 struct Listener
 {

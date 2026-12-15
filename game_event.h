@@ -15,6 +15,8 @@ enum GameEvent
 {
     kGameEvent_BossDefeated,
     kGameEvent_PlayerDefeated,
+    kGameEvent_ServeLanded,
+    kGameEvent_ServeDone,
     kGameEvent_Max
 };
 

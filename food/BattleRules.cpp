@@ -10,8 +10,14 @@ LastUpdate : 2026/12/09
 
 #include "BattleRules.h"
 
-static const float kDishMultiplier[MAX_SERVE + 1] = { 0.0f, 3.0f, 1.5f, 1.0f };
 static const float kWrongCuisineScale = 0.5f;
+static const float kCritical = 2.0f;			
+static const float kOpening = 1.5f;				
+static const float kPartialShare = 0.7f;		
+static const float kPartialDamage = 0.5f;		
+static const float kMaxDamageScale = 4.0f;
+
+static const float kCreativity[] = { 1.2f, 0.8f, 0.6f }; 
 
 struct Tier
 {
@@ -56,6 +62,18 @@ static const Order kOrders[] =
 
 static const int kOrderCount = sizeof(kOrders) / sizeof(kOrders[0]);
 static const char* const kTasteNames[TASTE_COUNT] = { "sweet", "salty", "sour", "spicy" };
+
+static bool Reaches(const Taste& total, const Taste& need, float share)
+{
+	for (int i = 0; i < TASTE_COUNT; i++)
+	{
+		if (total.value[i] < need.value[i] * share)
+		{
+			return false;
+		}
+	}
+	return true;
+}
 
 const char* TasteName(int taste)
 {
@@ -147,16 +165,6 @@ Taste AddTaste(const FoodData* foods[], int count)
     return total;
 }
 
-float DishMultiplier(int count)
-{
-	if (count < 1 || count > MAX_SERVE)
-	{
-		return 0.0f;
-	}
-
-	return kDishMultiplier[count];
-}
-
 float TierMultiplier(const string& kind)
 {
 	for (const Tier& t : kTiers)
@@ -170,7 +178,13 @@ float TierMultiplier(const string& kind)
 	return 0.0f;
 }
 
-ServeResult JudgeServe(const Order& order, const FoodData* foods[], int count)
+float CreativityMultiplier(int timesServed)
+{
+	const int last = (int)(sizeof(kCreativity) / sizeof(kCreativity[0])) - 1;
+	return kCreativity[std::clamp(timesServed, 0, last)];
+}
+
+ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, bool opening)
 {
     ServeResult r;
 
@@ -179,15 +193,28 @@ ServeResult JudgeServe(const Order& order, const FoodData* foods[], int count)
 		return r;
 	}
 
-	r.total = AddTaste(foods, count);
-	r.met = true;
+	const FoodData* plain[MAX_SERVE]{};
+	for (int i = 0; i < count; i++)
+	{
+		plain[i] = foods[i].food;
+	}
+	r.total = AddTaste(plain, count);
 
 	for (int i = 0; i < TASTE_COUNT; i++)
 	{
 		r.tasteOK[i] = (r.total.value[i] >= order.need.value[i]);
-		if (!r.tasteOK[i])
+	}
+
+
+	if (order.ingredient[0] != '\0')
+	{
+		r.ingredientOK = false;
+		for (int i = 0; i < count; i++)
 		{
-			r.met = false;
+			if (HasIngredient(*foods[i].food, order.ingredient))
+			{
+				r.ingredientOK = true;
+			}
 		}
 	}
 
@@ -195,72 +222,73 @@ ServeResult JudgeServe(const Order& order, const FoodData* foods[], int count)
 	{
 		for (int i = 0; i < count; i++)
 		{
-			if (foods[i]->cuisine != order.cuisine)
+			if (foods[i].food->cuisine != order.cuisine)
 			{
 				r.cuisineOK = false;
 			}
 		}
 	}
 
-	if (order.ingredient[0] != '\0')
+	r.met = r.ingredientOK && Reaches(r.total, order.need, 1.0f);
+	r.partial = !r.met && r.ingredientOK && Reaches(r.total, order.need, kPartialShare);
+	r.critical = r.met && count == 1;
+
+	float sum{};
+	for (int i = 0; i < count; i++)
 	{
-		r.ingredientOK = false;
-		for (int i = 0; i < count; i++)
-		{
-			if (HasIngredient(*foods[i], order.ingredient))
-			{
-				r.ingredientOK = true;
-			}
-		}
-		if (!r.ingredientOK)
-		{
-			r.met = false;
-		}
+		const ServeFood& f = foods[i];
+		sum += TierMultiplier(f.food->kind) * CreativityMultiplier(f.timesServed) * CookMultiplier(f.quality);
+		
+		if (f.food->kind == "signature") r.signature = true;
+		if (f.timesServed == 0) r.firstTime = true;
+		if (f.quality == kCook_Perfect) r.perfect = true;
+	}
+	r.perFood = sum / count;
+
+	if (!r.met && !r.partial)
+	{
+		return r;
 	}
 
-	if (r.met)
-	{
-		r.damage = order.damage * DishMultiplier(count);
+	float damage = order.damage * r.perFood;
+	if (r.critical) damage *= kCritical;
+	if (r.partial) damage *= kPartialDamage;
+	if (!r.cuisineOK) damage *= kWrongCuisineScale;
+	if (opening) damage *= kOpening;
 
-		if (!r.cuisineOK)
-		{
-			r.damage *= kWrongCuisineScale;
-		}
-	}
-
+	r.damage = std::clamp(damage, 1.0f, order.damage * kMaxDamageScale);
 	return r;
 }
 
-string ServeMessage(const Order& order, const ServeResult& result, const FoodData* foods[], int count)
+string ServeMessage(const Order& order, const ServeResult& result, const ServeFood foods[], int count)
 {
     char buf[256];
 
-    if (result.met)
-    {
-        snprintf(buf, sizeof(buf), "Hit! %d damage (%d dish%s x%g)",
-            (int)result.damage, count, count == 1 ? "" : "es", DishMultiplier(count));
-        string text = buf;
+	if (count < 1)
+	{
+		return "Select 1 to 3 dishes first.";
+	}
 
-        if (!result.cuisineOK)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                if (foods[i]->cuisine != order.cuisine)
-                {
-                    snprintf(buf, sizeof(buf), "  Half damage: AI says %s is %s, not %s.",
-                        foods[i]->name.c_str(), foods[i]->cuisine.c_str(), order.cuisine);
-                    text += buf;
-                    break;
-                }
-            }
-        }
-        return text;
-    }
+	if (result.met || result.partial)
+	{
+		snprintf(buf, sizeof(buf), "%s %d damage", result.met ? "Hit!" : "Almost! Half damage:", (int)result.damage);
+		string text = buf;
 
-    if (count < 1)
-    {
-        return "Select 1 to 3 dishes first.";
-    }
+		if (!result.cuisineOK)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				if (foods[i].food->cuisine != order.cuisine)
+				{
+					snprintf(buf, sizeof(buf), "  Half damage: AI says %s is %s, not %s.",
+						foods[i].food->name.c_str(), foods[i].food->cuisine.c_str(), order.cuisine);
+					text += buf;
+					break;
+				}
+			}
+		}
+		return text;
+	}
 
     string text = "Missed!";
     for (int k = 0; k < TASTE_COUNT; k++)
