@@ -9,9 +9,11 @@ LastUpdate : 2026/12/01
 #include "game_battle.h"
 
 #include <unordered_map>
+
 #include "FoodData.h"
 #include "BattleRules.h"
 #include "game_event.h"
+#include "serve_projectile.h"
 
 static const float BOSS_HP = 100.0f;
 static const float PLAYER_HP = 5.0f;	
@@ -213,7 +215,7 @@ bool Battle_Serve(const int slots[], int count)
 	{
 		const FoodData& food = g_Slots[slots[i]];
 		g_TimesServed[ServeKey(food)]++;
-		//ServeProjectile_Throw(food, i);
+		ServeProjectile_Throw(food, i);
 		g_SlotUsed[slots[i]] = false;
 	}
 
