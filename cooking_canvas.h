@@ -16,7 +16,10 @@ constexpr float SQUASH = 0.42f;
 
 struct CanvasColor
 {
-    unsigned char r, g, b, a = 255;
+    unsigned char r{};
+    unsigned char g{};
+    unsigned char b{};
+    unsigned char a = 255;
 };
 
 CanvasColor Shade(CanvasColor color, float amount);	

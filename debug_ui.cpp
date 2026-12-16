@@ -26,6 +26,7 @@ LastUpdate : 2026/09/21
 #include "food_ui.h"	
 #include "battle_ui.h"
 #include "kitchen_station.h"
+#include "serve_popup.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -136,6 +137,7 @@ void DebugUI_Begin()
 void DebugUI_Draw()
 {
 	KitchenStation_Draw();		
+	ServePopup_Draw();
 
 	if (!DebugMode_IsActive()) { return; }
 	Game_DrawDebugUI();

@@ -62,6 +62,7 @@ LastUpdate : 2026/06/24
 #include "game_playerBullet.h"
 #include "game_explosion.h"
 #include "serve_projectile.h"
+#include "serve_popup.h"
 
 using namespace DirectX;
 
@@ -149,6 +150,7 @@ void Game_Initialize()
 	KitchenStation_Initialize();
 	CircleShadow_Initialize();
 	CookSpot_Initialize();
+	ServePopup_Initialize();
 
 	Light_Initialize();
 	// --- UI ---
@@ -174,6 +176,7 @@ void Game_Finalize()
 	// ---UI ---
 	BattleUI_SetVisible(false);
 	Battle_Finalize();
+	ServePopup_Finalize();
 	FoodUI_SetVisible(false);
 	MouseUI_Finalize();
 
@@ -252,6 +255,7 @@ void Game_Update(float delta_time)
 		PlayerMode_Update(delta_time);
 		KitchenStation_Update(delta_time);
 		CookSpot_Update(delta_time);
+		ServePopup_Update(delta_time);
 		const float world_dt = GameTime_Scale(delta_time);
 
 		GameEvent_Dispatch();
@@ -341,6 +345,7 @@ void Game_Update(float delta_time)
 	case STATE_GAMEOVER:
 	case STATE_GAMECLEAR:
 		GameExplosion_Update(delta_time);
+		ServePopup_Update(delta_time);
 		UpdateEndHold(delta_time);
 		break;
 	}
