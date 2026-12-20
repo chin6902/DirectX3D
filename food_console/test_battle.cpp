@@ -286,8 +286,10 @@ static void TestRules()
         FoodData sig = Dish("tonkotsu ramen with chili oil", 1, 6, 0, 10, "japanese", { "noodles", "chili" });
         sig.kind = "signature";
         const ServeFood foods[] = { S(sig, kCook_Perfect) };
-        ServeResult r = JudgeServe(spicy10, foods, 1, true);
+        ServeResult r = JudgeServe(spicy10, foods, 1, kOpening_Rest);
         Check("the biggest serve is clamped to 4 x 10 = 40", Near(r.damage, 40.0f) && r.signature && r.firstTime);
+        r = JudgeServe(spicy10, foods, 1, kOpening_Chance);
+        Check("CHANCE TIME lifts the cap: 10 x 1.5 x 1.2 x 1.2 x 2 x 2 = 86.4 -> 60", Near(r.damage, 60.0f) && r.opening == kOpening_Chance);
 
         FoodData chili = Dish("chili", 0, 0, 0, 3, "other", { "chili" });
         chili.kind = "ingredient";
@@ -298,7 +300,13 @@ static void TestRules()
     }
     {
         const ServeFood foods[] = { S(hotpot) };
-        Check("the boss's opening: x1.5 (24 -> 36)", Near(JudgeServe(spicy10, foods, 1, true).damage, 36.0f));
+        const ServeResult rest = JudgeServe(spicy10, foods, 1, kOpening_Rest);
+        Check("REST: x1.5 (24 -> 36), flagged for the popup", Near(rest.damage, 36.0f) && rest.opening == kOpening_Rest);
+        const ServeResult chance = JudgeServe(spicy10, foods, 1, kOpening_Chance);
+        Check("CHANCE TIME: x2 (24 -> 48)", Near(chance.damage, 48.0f) && chance.opening == kOpening_Chance);
+        Check("no opening: not flagged", JudgeServe(spicy10, foods, 1).opening == kOpening_None);
+        const ServeFood nothing[] = { S(Dish("plain rice", 0, 0, 0, 0, "japanese",{})) };
+        Check("a miss during CHANCE TIME stays a miss (0 damage, not flagged)", JudgeServe(spicy10, nothing, 1, kOpening_Chance).damage == 0.0f && JudgeServe(spicy10, nothing, 1, kOpening_Chance).opening == kOpening_None);
         Check("0 dishes is never a hit", !JudgeServe(spicy10, foods, 0).met);
         Check("4 dishes is never a hit", !JudgeServe(spicy10, foods, 4).met);
     }

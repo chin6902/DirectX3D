@@ -285,7 +285,7 @@ void ModelRelease(MODEL* model)
 		if (pair.second) { pair.second->Release(); }
 	}
 
-	Texture_Release(g_TextureWhiteId);   // ModelLoad loads it once per model
+	Texture_Release(g_TextureWhiteId);   
 
 	aiReleaseImport(model->AiScene);
 	delete model;

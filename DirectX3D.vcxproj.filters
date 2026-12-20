@@ -321,10 +321,13 @@
     <ClInclude Include="cook_spot.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="serve_projectile.h">
+    <ClInclude Include="serve_popup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="serve_popup.h">
+    <ClInclude Include="skinned_model.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="projectile.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -596,10 +599,13 @@
     <ClCompile Include="cook_spot.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="serve_projectile.cpp">
+    <ClCompile Include="serve_popup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="serve_popup.cpp">
+    <ClCompile Include="skinned_model.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="projectile.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

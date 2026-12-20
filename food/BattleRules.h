@@ -13,6 +13,21 @@ LastUpdate : 2026/12/09
 
 const int MAX_SERVE = 3;
 
+enum OpeningKind
+{
+	kOpening_None,
+	kOpening_Rest,
+	kOpening_Chance,
+	kOpening_Max,
+};
+
+struct OpeningRow
+{
+	const char* popup = "";
+	float multiplier{};
+	float maxScale{};
+};
+
 enum TasteIndex
 {
 	TASTE_SWEET,
@@ -64,6 +79,7 @@ struct ServeResult
 	bool  signature = false;
 	bool  firstTime = false;
 	bool  perfect = false;
+	int   opening = kOpening_None;
 	float perFood = 0.0f;
 	float damage = 0.0f;
 };
@@ -84,8 +100,10 @@ Taste AddTaste(const FoodData* foods[], int count);
 float TierMultiplier(const string& kind); // ingredient 0.5, dish 1.0, signature 1.5, refused 0
 float CreativityMultiplier(int timesServed); // 1st time 1.2, 2nd time 0.8, 3rd time 0.6
 
-ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, bool opening = false);
+ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, int opening = kOpening_None);
 
 string ServeMessage(const Order& order, const ServeResult& result, const ServeFood foods[], int count);
+
+const OpeningRow& GetOpening(int kind);               
 
 #endif

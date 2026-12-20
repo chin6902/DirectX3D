@@ -19,7 +19,7 @@ void Battle_Finalize();
 
 void Battle_Update(float delta_time);
 
-bool Battle_Serve(const int slots[], int count);								
+bool Battle_Serve(const int slots[], int count, int opening);								
 
 bool Battle_IsWon();		// boss HP 0
 bool Battle_IsLost();		// player HP 0
@@ -44,5 +44,10 @@ void			Battle_DamagePlayer(float damage);
 bool			   Battle_IsServing();									// dishes are in the air
 ServeResult		   Battle_PreviewServe(const int slots[], int count);	// what this serve would do now (nothing changes)
 const ServeResult& Battle_GetLastServe();								// the serve that landed last
+
+void  Battle_SetOpening(int kind);
+int   Battle_GetOpening();
+bool  Battle_IsOpening();
+const FoodData* Battle_GetSpitBack();
 
 #endif 

@@ -11,12 +11,12 @@ LastUpdate : 2026/12/15
 
 #include "FoodData.h"
 
-void ServeProjectile_Initialize();
-void ServeProjectile_Finalize();
-void ServeProjectile_Update(float delta_time);		
-void ServeProjectile_Draw();						
+void Projectile_Initialize();
+void Projectile_Finalize();
+void Projectile_Update(float delta_time);		
+void Projectile_Draw();						
 
-void ServeProjectile_Throw(const FoodData& food, int index);
-bool ServeProjectile_IsFlying();
+void Projectile_Serve(const FoodData& food, int index);
+bool Projectile_IsFlying();
 
 #endif

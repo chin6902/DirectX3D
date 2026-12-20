@@ -13,7 +13,7 @@ LastUpdate : 2026/12/01
 #include "FoodData.h"
 #include "BattleRules.h"
 #include "game_event.h"
-#include "serve_projectile.h"
+#include "projectile.h"
 
 static const float BOSS_HP = 100.0f;
 static const float PLAYER_HP = 5.0f;	
@@ -40,11 +40,14 @@ struct PendingServe
 	int			thrown = 0;
 	int			landed = 0;
 	ServeResult result{};
-	string		message;
+	string		message{};
+	FoodData    firstFood{};
 };
 
 static PendingServe g_Pending{};
 static ServeResult g_LastServe{};
+static FoodData g_LastFood{};
+static int g_Opening = kOpening_None;
 static int g_LandedListener = -1;
 
 static const string& ServeKey(const FoodData& food)
@@ -196,7 +199,7 @@ void Battle_Update(float delta_time)
 	}
 }
 
-bool Battle_Serve(const int slots[], int count)
+bool Battle_Serve(const int slots[], int count, int opening)
 {
 	ServeFood foods[MAX_SERVE]; 
 	if (g_Pending.active || Battle_IsWon() || Battle_IsLost() || !CollectServe(slots, count, foods))
@@ -210,12 +213,13 @@ bool Battle_Serve(const int slots[], int count)
 	g_Pending.thrown = count;
 	g_Pending.landed = 0;
 	g_Pending.active = true;
+	g_Pending.firstFood = *foods[0].food;
 
 	for (int i = 0; i < count; i++)
 	{
 		const FoodData& food = g_Slots[slots[i]];
 		g_TimesServed[ServeKey(food)]++;
-		ServeProjectile_Throw(food, i);
+		Projectile_Serve(food, i);
 		g_SlotUsed[slots[i]] = false;
 	}
 

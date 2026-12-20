@@ -6,16 +6,15 @@ LastUpdate : 2026/12/09
 -----------------------------------------------------------------------------
 
 ============================================================================*/
-#include <cstdio>
-
 #include "BattleRules.h"
 
+#include <cstdio>
+#include <algorithm>
+
 static const float kWrongCuisineScale = 0.5f;
-static const float kCritical = 2.0f;			
-static const float kOpening = 1.5f;				
+static const float kCritical = 2.0f;						
 static const float kPartialShare = 0.7f;		
 static const float kPartialDamage = 0.5f;		
-static const float kMaxDamageScale = 4.0f;
 
 static const float kCreativity[] = { 1.2f, 0.8f, 0.6f }; 
 
@@ -31,6 +30,19 @@ static const Tier kTiers[] =
 	{ "dish",       1.0f },
 	{ "signature",  1.5f },
 };
+
+static const OpeningRow kOpenings[kOpening_Max] =
+{
+	//popup               multiplier  maxScale
+	{ "",                 1.0f,       4.0f },	
+	{ "REST x1.5",        1.5f,       4.0f },
+	{ "CHANCE TIME! x2",  2.0f,       6.0f },	
+};
+
+const OpeningRow& GetOpening(int kind)
+{
+	return kOpenings[(kind > kOpening_None && kind < kOpening_Max) ? kind : kOpening_None];
+}
 
 struct CookRow
 {
@@ -48,7 +60,7 @@ static const CookRow kCookRows[kCook_Max]
 static const Order kOrders[] =
 {
     // sweet salty sour spicy   ingredient   cuisine             seconds damage attack
-    { {  0,   0,    0,   3 },   "",          "",                 60.0f, 10.0f, 1.0f },
+	{ {  0,   0,    0,   3 },   "",          "",                 90.0f, 10.0f, 1.0f },
     { {  5,   0,    0,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
     { {  0,   5,    5,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
     { {  0,   0,    0,   7 },   "",          "",                 60.0f, 10.0f, 1.0f },
@@ -184,7 +196,7 @@ float CreativityMultiplier(int timesServed)
 	return kCreativity[std::clamp(timesServed, 0, last)];
 }
 
-ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, bool opening)
+ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, int opening)
 {
     ServeResult r;
 
@@ -254,9 +266,12 @@ ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, b
 	if (r.critical) damage *= kCritical;
 	if (r.partial) damage *= kPartialDamage;
 	if (!r.cuisineOK) damage *= kWrongCuisineScale;
-	if (opening) damage *= kOpening;
 
-	r.damage = std::clamp(damage, 1.0f, order.damage * kMaxDamageScale);
+	const OpeningRow& open = GetOpening(opening);
+	damage *= open.multiplier;
+	r.opening = (open.multiplier != 1.0f) ? opening : kOpening_None;
+
+	r.damage = std::clamp(damage, 1.0f, order.damage * open.maxScale);
 	return r;
 }
 

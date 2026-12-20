@@ -133,7 +133,7 @@ void Game_Initialize()
 	Billboard_Initialize();
 	GamePlayerBullet_Initialize();
 	GameExplosion_Initialize();
-	ServeProjectile_Initialize();
+	Projectile_Initialize();
 
 	GameEvent_Initialize();
 	GameEvent_Subscribe(kGameEvent_BossDefeated, []() {EnterEndState(true); });
@@ -408,7 +408,7 @@ void Game_Draw()
 
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();
-	ServeProjectile_Draw();
+	Projectile_Draw();
 
 	ShaderManager_Bind(kShader_Billboard);
 	Billboard_Flush();

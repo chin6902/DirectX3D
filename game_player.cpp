@@ -72,7 +72,7 @@ static bool HitMap(const XMFLOAT3& p);
 
 void GamePlayer_Initialize(const DirectX::XMFLOAT3& position, float angle_y)
 {
-    g_pModel = ModelLoad("assets/models/kirby4.fbx", 0.1f, false);
+    g_pModel = ModelLoad("assets/models/StandardWalk.fbx", 0.01f, false);
     g_Position = position;
     g_Velocity = { 0.0f, 0.0f, 0.0f };
     g_TargetDirection = { 1.0f, 0.0f, 0.0f };

@@ -14,7 +14,7 @@ LastUpdate : 2026/12/15
 #include "texture.h"
 #include "camera.h"
 #include "camera_manager.h"
-#include "serve_projectile.h"
+#include "projectile.h"
 #include "game_player.h"
 #include "game_enemy.h"
 #include "enemy_manager.h"
@@ -186,15 +186,15 @@ static float SkipHeight(const Dish& d, const FlightStyle& style, float t, float 
 	return Hop(a, b, kSkipHop[hop] * style.height * d.scale, (t - from) / (to - from));
 }
 
-void ServeProjectile_Initialize()
+void Projectile_Initialize()
 {
 	g_TexPlate = Texture_Load("fx/serve_plate", L"assets/textures/serve_plate.png");
 	g_TexFood = Texture_Load("fx/serve_food", L"assets/textures/serve_food.png");
 	g_TexGlow = Texture_Load("fx/serve_glow", L"assets/textures/serve_glow.png");
-	ServeProjectile_Finalize();
+	Projectile_Finalize();
 }
 
-void ServeProjectile_Finalize()
+void Projectile_Finalize()
 {
 	for (Dish& d : g_Dishes)
 	{
@@ -206,7 +206,7 @@ void ServeProjectile_Finalize()
 	}
 }
 
-void ServeProjectile_Throw(const FoodData& food, int index)
+void Projectile_Serve(const FoodData& food, int index)
 {
 	Dish* d = nullptr;
 	for (Dish& slot : g_Dishes)
@@ -264,7 +264,7 @@ void ServeProjectile_Throw(const FoodData& food, int index)
 	d->color = (taste >= 0) ? kTasteColor[taste] : XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f };
 }
 
-void ServeProjectile_Update(float delta_time)
+void Projectile_Update(float delta_time)
 {
 	for (Splash& s : g_Splashes)
 	{
@@ -374,7 +374,7 @@ void ServeProjectile_Update(float delta_time)
 	}
 }
 
-void ServeProjectile_Draw()
+void Projectile_Draw()
 {
 	const Camera* camera = CameraManager_GetActive();
 	const XMFLOAT3 front = camera ? camera->GetFront() : XMFLOAT3{ 0.0f, 0.0f, 1.0f };
@@ -444,7 +444,7 @@ void ServeProjectile_Draw()
 	}
 }
 
-bool ServeProjectile_IsFlying()
+bool Projectile_IsFlying()
 {
 	for (const Dish& d : g_Dishes)
 	{

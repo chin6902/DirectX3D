@@ -17,6 +17,7 @@ enum GameEvent
     kGameEvent_PlayerDefeated,
     kGameEvent_ServeLanded,
     kGameEvent_ServeDone,
+    kGameEvent_OpeningStarted,
     kGameEvent_Max
 };
 
