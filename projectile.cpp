@@ -1,11 +1,13 @@
 /*============================================================================
-Contents   :  [serve_projectile.cpp]
+Contents   :  [projectile.cpp]
 
 Author     : Chin Qing You
 LastUpdate : 2026/12/15
 -----------------------------------------------------------------------------
 
 ============================================================================*/
+#include "projectile.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -14,13 +16,14 @@ LastUpdate : 2026/12/15
 #include "texture.h"
 #include "camera.h"
 #include "camera_manager.h"
-#include "projectile.h"
 #include "game_player.h"
 #include "game_enemy.h"
 #include "enemy_manager.h"
 #include "game_explosion.h"
 #include "game_event.h"
 #include "BattleRules.h"
+#include "game_battle.h"
+#include "circle_shadow.h"
 
 using namespace DirectX;
 
@@ -38,6 +41,7 @@ static constexpr float SKIP_HIT_HEIGHT = 1.0f;
 static constexpr float DASH_AHEAD = 0.6f;
 static constexpr float SPLASH_TIME = 0.35f;
 static constexpr float DISH_SIZE = 0.9f;
+static constexpr float SPIT_RADIUS = 1.4f;
 
 enum FlightShape
 {
@@ -69,7 +73,27 @@ static const FlightStyle kFlight[TASTE_COUNT + 1] =
 	{ kShape_Arch,   16.0f, 2.5f,  0,    0.0f, 0.0f,  0.0f,   8 },	// no taste: the plain arc
 };
 
-// Like a real one: each skip shorter and lower than the last
+enum ProjectileKind
+{
+	kKind_Serve,
+	kKind_Spit,
+	kKind_Max,
+};
+
+struct KindRow
+{
+	bool  toBoss;
+	float speedScale;
+	float size;
+};
+
+static const KindRow kKinds[kKind_Max] =
+{
+	//toBoss  speed  size
+	{ true,   1.0f,  1.0f },	// serve: at the boss, re-aimed every frame
+	{ false,  0.6f,  1.3f },	// spit : at a point on the ground; slower and bigger, so it can be dodged
+};
+
 static const float kSkipTouch[] = { 0.25f, 0.58f, 0.82f };
 static const float kSkipHop[] = { 0.25f, 1.0f, 0.6f, 0.3f };
 
@@ -84,6 +108,7 @@ static const XMFLOAT4 kTasteColor[TASTE_COUNT] =
 struct Dish
 {
 	bool     active = false;
+	int      kind = kKind_Serve;
 	int      style = TASTE_COUNT;
 	float    delay = 0.0f;
 	float    time = 0.0f;
@@ -92,6 +117,8 @@ struct Dish
 	float    push = 0.0f;
 	int      touches = 0;
 	XMFLOAT3 start{};
+	XMFLOAT3 point{};
+	float    pointGround = 0.0f;
 	XMFLOAT3 position{};
 	XMFLOAT4 color{};
 	XMFLOAT3 trail[TRAIL]{};
@@ -109,13 +136,18 @@ struct Splash
 
 static Dish   g_Dishes[MAX_DISHES];
 static Splash g_Splashes[MAX_SPLASHES];
-static int    g_TexPlate = -1, g_TexFood = -1, g_TexGlow = -1;
+
+static int g_TexPlate = -1;
+static int g_TexFood = -1;
+static int g_TexGlow = -1;
+static int g_TexRing = -1;
+static int g_TexFill = -1;
 
 static int    g_ServeFlavors[TASTE_COUNT + 1];
 static int    g_ServeFlavorCount = 0;
 static int    g_SameFlavor[TASTE_COUNT + 1];
 
-static bool GetTarget(XMFLOAT3* target, float* ground)
+static bool GetBoss(XMFLOAT3* target, float* ground)
 {
 	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
 	if (!boss)
@@ -127,16 +159,56 @@ static bool GetTarget(XMFLOAT3* target, float* ground)
 	return true;
 }
 
+static bool AimAt(const Dish& d, XMFLOAT3* target, float* ground)
+{
+	if (kKinds[d.kind].toBoss)
+	{
+		return GetBoss(target, ground);
+	}
+
+	*target = d.point;
+	*ground = d.pointGround;
+	return true;
+
+}
+
+static float DistanceXZ(const XMFLOAT3& a, const XMFLOAT3& b)
+{
+	const float dx = a.x - b.x;
+	const float dz = a.z - b.z;
+	return sqrtf(dx * dx + dz * dz);
+}
+
 static bool HitsBoss(const XMFLOAT3& position)
 {
 	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
 	return boss && CollisionAABB(0.3f, 0.3f, 0.3f, position).IsOverlap(boss->GetAABB());
 }
 
+static bool TouchesPlayer(const XMFLOAT3& position)
+{
+	return CollisionAABB(0.4f, 0.4f, 0.4f, position).IsOverlap(GamePlayer_GetAABB());
+}
+
+static void HurtPlayer(const XMFLOAT3& from)
+{
+	if (GamePlayer_TakeHit(from))
+	{
+		Battle_DamagePlayer(1.0f);
+	}
+}
+
 static void Land(Dish& d)
 {
 	GameExplosion_Spawn(d.position);
-	GameEvent_Post(kGameEvent_ServeLanded);
+	if (d.kind == kKind_Serve)
+	{
+		GameEvent_Post(kGameEvent_ServeLanded);
+	}
+	else if (DistanceXZ(GamePlayer_GetPosition(), d.point) <= SPIT_RADIUS)
+	{
+		HurtPlayer(d.point);
+	}
 	d.active = false;
 }
 
@@ -191,6 +263,8 @@ void Projectile_Initialize()
 	g_TexPlate = Texture_Load("fx/serve_plate", L"assets/textures/serve_plate.png");
 	g_TexFood = Texture_Load("fx/serve_food", L"assets/textures/serve_food.png");
 	g_TexGlow = Texture_Load("fx/serve_glow", L"assets/textures/serve_glow.png");
+	g_TexRing = Texture_Load("fx/warn_ring", L"assets/textures/cook_ring.png");
+	g_TexFill = Texture_Load("fx/warn_fill", L"assets/textures/shadow_fill.png");
 	Projectile_Finalize();
 }
 
@@ -206,17 +280,39 @@ void Projectile_Finalize()
 	}
 }
 
-void Projectile_Serve(const FoodData& food, int index)
+static Dish* FreeDish()
 {
-	Dish* d = nullptr;
 	for (Dish& slot : g_Dishes)
 	{
 		if (!slot.active)
 		{
-			d = &slot;
-			break;
+			return &slot;
 		}
 	}
+	return nullptr;
+}
+
+static void Launch(Dish& d, int kind, const FoodData& food, const XMFLOAT3& from, const XMFLOAT3& to)
+{
+	const int taste = StrongestTaste(food);
+	const int style = (taste >= 0) ? taste : TASTE_COUNT;
+	const float distance = DistanceXZ(from, to);
+	const float speed = kFlight[style].speed * kKinds[kind].speedScale;
+
+	d = Dish{};
+	d.active = true;
+	d.kind = kind;
+	d.style = style;
+	d.duration = std::max(distance / speed, MIN_TIME);
+	d.scale = std::clamp(distance / FULL_DISTANCE, 0.4f, 1.0f);
+	d.start = from;
+	d.position = from;
+	d.color = (taste >= 0) ? kTasteColor[taste] : XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f };
+}
+
+void Projectile_Serve(const FoodData& food, int index)
+{
+	Dish* d = FreeDish();
 	if (!d)
 	{
 		GameEvent_Post(kGameEvent_ServeLanded);
@@ -226,7 +322,7 @@ void Projectile_Serve(const FoodData& food, int index)
 	const XMFLOAT3& player = GamePlayer_GetPosition();
 	XMFLOAT3 target;
 	float ground = 0.0f;
-	if (!GetTarget(&target, &ground))
+	if (!GetBoss(&target, &ground))
 	{
 		target = { player.x, player.y + START_HEIGHT, player.z + 5.0f };
 	}
@@ -250,18 +346,21 @@ void Projectile_Serve(const FoodData& food, int index)
 	}
 	const int rank = g_SameFlavor[style]++;
 
-	const float distance = sqrtf((target.x - player.x) * (target.x - player.x) + (target.z - player.z) * (target.z - player.z));
-
-	*d = Dish{};
-	d->active = true;
-	d->style = style;
+	Launch(*d, kKind_Serve, food, { player.x, player.y + START_HEIGHT, player.z }, target);
 	d->delay = group * FLAVOR_DELAY;
-	d->duration = std::max(distance / kFlight[style].speed, MIN_TIME);
-	d->scale = std::clamp(distance / FULL_DISTANCE, 0.4f, 1.0f);
-	d->push = (index == 0) ? 0.0f : ((index % 2 == 1) ? SPREAD : -SPREAD);
-	d->start = { player.x, player.y + START_HEIGHT, player.z };
-	d->position = d->start;
-	d->color = (taste >= 0) ? kTasteColor[taste] : XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f };
+	d->push = (rank == 0) ? 0.0f : ((rank % 2 == 1) ? SPREAD : -SPREAD);
+}
+
+void Projectile_Spit(const FoodData& food, const XMFLOAT3& from, const XMFLOAT3& to)
+{
+	Dish* d = FreeDish();
+	if (!d)
+	{
+		return;
+	}
+	Launch(*d, kKind_Spit, food, from, { to.x, to.y + 0.5f, to.z });
+	d->point = { to.x, to.y + 0.5f, to.z };
+	d->pointGround = to.y;
 }
 
 void Projectile_Update(float delta_time)
@@ -289,7 +388,7 @@ void Projectile_Update(float delta_time)
 
 		XMFLOAT3 target;
 		float ground;
-		if (!GetTarget(&target, &ground))
+		if (!AimAt(d, &target, &ground))
 		{
 			Land(d);
 			continue;
@@ -367,7 +466,12 @@ void Projectile_Update(float delta_time)
 			d.trailCount = std::min(d.trailCount + 1, style.trail);
 		}
 
-		if (t >= 1.0f || HitsBoss(d.position))
+		if (d.kind == kKind_Spit && TouchesPlayer(d.position))
+		{
+			HurtPlayer(d.position);
+			Land(d);
+		}
+		else if (t >= 1.0f || (d.kind == kKind_Serve && HitsBoss(d.position)))
 		{
 			Land(d);
 		}
@@ -413,31 +517,42 @@ void Projectile_Draw()
 		{
 			continue;
 		}
+		const float size = DISH_SIZE * kKinds[d.kind].size;
+
+		// Spit: a red circle where it will land, filling in as it comes
+		if (d.kind == kKind_Spit)
+		{
+			const float k = std::min(d.time / d.duration, 1.0f);
+			const XMFLOAT3 at = { d.point.x, d.pointGround, d.point.z };
+			const float full = SPIT_RADIUS * 2.0f;
+			CircleShadow_DrawDecal(g_TexFill, at, { full * k, full * k }, { 1.0f, 0.15f, 0.1f, 0.45f });
+			CircleShadow_DrawDecal(g_TexRing, at, { full, full }, { 1.0f, 0.2f, 0.1f, 0.5f + 0.4f * k });
+		}
 
 		// The trail
 		for (int i = 1; i < d.trailCount; i++)
 		{
 			const float k = 1.0f - (float)i / d.trailCount;
 			BillboardDrawParams glow;
-			glow.size = { DISH_SIZE * (0.4f + 0.9f * k), DISH_SIZE * (0.4f + 0.9f * k) };
+			glow.size = { size * (0.4f + 0.9f * k), size * (0.4f + 0.9f * k) };
 			glow.color = { d.color.x, d.color.y, d.color.z, 0.9f * k };
 			Billboard_Draw(g_TexGlow, d.trail[i], glow);
 		}
 
 		// A halo just behind the plate, so the dish stands out against the floor.
 		BillboardDrawParams halo;
-		halo.size = { DISH_SIZE * 1.6f, DISH_SIZE * 1.6f };
+		halo.size = { size * 1.6f, size * 1.6f };
 		halo.color = { d.color.x, d.color.y, d.color.z, 0.7f };
 		const XMFLOAT3 behind = { d.position.x + front.x * 0.05f, d.position.y, d.position.z + front.z * 0.05f };
 		Billboard_Draw(g_TexGlow, behind, halo);
 
 		// The plate and the food 
 		BillboardDrawParams plate;
-		plate.size = { DISH_SIZE, DISH_SIZE };
+		plate.size = { size, size };
 		Billboard_Draw(g_TexPlate, d.position, plate);
 
 		BillboardDrawParams food;
-		food.size = { DISH_SIZE * 0.65f, DISH_SIZE * 0.55f };
+		food.size = { size * 0.65f, size * 0.55f };
 		food.color = d.color;
 		const XMFLOAT3 onTop = { d.position.x - front.x * 0.05f, d.position.y + 0.08f, d.position.z - front.z * 0.05f };
 		Billboard_Draw(g_TexFood, onTop, food);

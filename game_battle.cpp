@@ -163,6 +163,9 @@ void Battle_Initialize()
 	g_OrderNumber = 1;
 	StartOrder(0);
 
+	g_Opening = kOpening_None;
+	g_LastFood = FoodData{};
+
 	for (int i = 0; i < INVENTORY_SIZE; i++)
 	{
 		g_SlotUsed[i] = false;
@@ -273,6 +276,27 @@ ServeResult Battle_PreviewServe(const int slots[], int count)
 const ServeResult& Battle_GetLastServe()
 {
 	return g_LastServe;
+}
+
+void Battle_SetOpening(int kind)
+{
+	g_Opening = kind;
+}
+
+int Battle_GetOpening()
+{
+	return g_Opening;
+}
+
+bool Battle_IsOpening()
+{
+	return g_Opening != kOpening_None;
+}
+
+const FoodData* Battle_GetSpitBack()
+{
+	const bool miss = !g_LastServe.met && !g_LastServe.partial;
+	return (miss && g_LastFood.isFood) ? &g_LastFood : nullptr;
 }
 
 const Order& Battle_GetOrder()

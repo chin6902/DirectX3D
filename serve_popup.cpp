@@ -41,6 +41,25 @@ static int       g_Count = 0;
 static float     g_Time = -1.0f;		
 static int       g_Listener = -1;
 
+struct BannerRow
+{
+	const char* text;
+	CanvasColor color;
+	float       size;
+	float       time;
+};
+
+static const BannerRow kBanners[kOpening_Max] =
+{
+	{ "",{ 0,   0,   0, 0 },  0.0f, 0.0f },	
+	{ "REST",{ 120, 200, 255, 255 }, 52.0f, 1.2f },
+	{ "CHANCE TIME!",{ 255, 210,  60, 255 }, 92.0f, 1.8f },
+};
+
+static int   g_BannerKind = kOpening_None;
+static float g_BannerTime = -1.0f;
+static int   g_OpeningListener = -1;
+
 static void Add(const char* text, CanvasColor color, float size)
 {
 	if (g_Count >= MAX_LINES)
@@ -67,6 +86,7 @@ static void OnServeDone()
 		if (r.signature)  Add("SIGNATURE!", { 255, 210, 80 }, 28.0f);
 		if (r.firstTime)  Add("FIRST TIME!", { 120, 230, 120 }, 28.0f);
 		if (r.perfect)    Add("PERFECT COOK!", { 255, 160, 60 }, 28.0f);
+		if (r.opening != kOpening_None) Add(GetOpening(r.opening).popup, { 120, 200, 255 }, 30.0f);
 		if (r.critical)   Add("CRITICAL!", { 255, 80, 60 }, 34.0f);
 		if (r.partial)    Add("ALMOST... x0.5", { 200, 200, 200 }, 26.0f);
 		if (!r.cuisineOK) Add("WRONG CUISINE x0.5", { 200, 200, 200 }, 22.0f);
@@ -83,16 +103,34 @@ void ServePopup_Initialize()
 	g_Count = 0;
 	g_Time = -1.0f;
 	g_Listener = GameEvent_Subscribe(kGameEvent_ServeDone, []() { OnServeDone(); });
+
+	g_BannerTime = -1.0f;
+	g_OpeningListener = GameEvent_Subscribe(kGameEvent_OpeningStarted, []()
+	{
+		g_BannerKind = Battle_GetOpening();
+		g_BannerTime = 0.0f;
+	});
 }
 
 void ServePopup_Finalize()
 {
 	GameEvent_Unsubscribe(g_Listener);
+	GameEvent_Unsubscribe(g_OpeningListener);
 	g_Listener = -1;
+	g_OpeningListener = -1;
 }
 
 void ServePopup_Update(float real_delta_time)
 {
+	if (g_BannerTime >= 0.0f)
+	{
+		g_BannerTime += real_delta_time;
+		if (g_BannerTime > kBanners[g_BannerKind].time)
+		{
+			g_BannerTime = -1.0f;
+		}
+	}
+
 	if (g_Time < 0.0f)
 	{
 		return;
@@ -128,8 +166,28 @@ static bool BossOnScreen(float* x, float* y)
 	return true;
 }
 
+static void DrawBanner()
+{
+	if (g_BannerTime < 0.0f)
+	{
+		return;
+	}
+	const BannerRow& b = kBanners[g_BannerKind];
+	const float alpha = std::clamp((b.time - g_BannerTime) / FADE, 0.0f, 1.0f);
+	const float size = b.size * (1.0f + 0.4f * std::max(1.0f - g_BannerTime / 0.2f, 0.0f));
+	const float width = strlen(b.text) * size * 0.55f;
+	const float x = SCREEN_WIDTH * 0.5f - width * 0.5f;
+	const float y = SCREEN_HEIGHT * 0.25f - size * 0.5f;
+
+	Canvas_Begin(0.0f, 0.0f);
+	Canvas_Text(x + 3.0f, y + 3.0f, b.text, { 0, 0, 0, (unsigned char)(170 * alpha) }, size);
+	Canvas_Text(x, y, b.text, Fade(b.color, alpha), size);
+}
+
 void ServePopup_Draw()
 {
+	DrawBanner();
+
 	float x, y;
 	if (g_Time < 0.0f || !BossOnScreen(&x, &y))
 	{
