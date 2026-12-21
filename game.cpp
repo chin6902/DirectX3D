@@ -395,7 +395,12 @@ void Game_Draw()
 	Sampler_SetFilter(kSamplerFilter_Anisotropic);
 
 	Texture_SetTexture("Ground");
+	MeshField_Deform(GroundWave_IsActive() ? GroundWave_HeightAt : nullptr);
 	MeshField_Draw();
+#ifdef _DEBUG
+	GroundWave_DebugDraw();
+#endif
+
 	GameMap_Draw();
 	GameObject_Draw();
 

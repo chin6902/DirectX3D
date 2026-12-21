@@ -17,4 +17,8 @@ void  GroundWave_Start(float x, float z);
 bool  GroundWave_IsActive();
 float GroundWave_HeightAt(float x, float z);
 
+#ifdef _DEBUG
+void  GroundWave_DebugDraw();		
+#endif
+
 #endif
