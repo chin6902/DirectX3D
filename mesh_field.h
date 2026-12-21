@@ -11,6 +11,7 @@ LastUpdate : 2026/10/20
 
 void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v_count);
 void MeshField_Finalize();
+void MeshField_Deform(float (*height)(float x, float z));
 void MeshField_Draw();
 
 #endif

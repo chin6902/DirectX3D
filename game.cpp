@@ -61,8 +61,9 @@ LastUpdate : 2026/06/24
 #include "game_enemy.h"
 #include "game_playerBullet.h"
 #include "game_explosion.h"
-#include "serve_projectile.h"
+#include "projectile.h"
 #include "serve_popup.h"
+#include "ground_wave.h"
 
 using namespace DirectX;
 
@@ -126,9 +127,9 @@ void Game_Initialize()
 	GameMap_Initialize();
 	GameObject_Initialize();
 
-	//GameObject_Spawn("Cube", { 0.0f, 0.5f, 0.0f });
-	MeshField_Initialize(1.0f, 1.0f, 50, 50);
+	MeshField_Initialize(0.5f, 0.5f, 100, 100);
 	Grid_Initialize();
+	GroundWave_Initialize();
 
 	Billboard_Initialize();
 	GamePlayerBullet_Initialize();
@@ -186,7 +187,7 @@ void Game_Finalize()
 	PlayerMode_Finalize();
 	EnemyManager_Finalize();
 	GameEvent_Finalize();
-	ServeProjectile_Finalize();
+	Projectile_Finalize();
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
 
@@ -194,6 +195,7 @@ void Game_Finalize()
 	CircleShadow_Finalize();
 	Light_Finalize();
 	Billboard_Finalize();
+	GroundWave_Finalize();
 	Grid_Finalize();	
 	MeshField_Finalize();
 	GameMap_Finalize();
@@ -265,7 +267,7 @@ void Game_Update(float delta_time)
 		// --- Game Update ---
 		GameMap_Update(world_dt);
 		GamePlayerBullet_Update(world_dt);
-		ServeProjectile_Update(world_dt);
+		Projectile_Update(world_dt);
 		Battle_Update(world_dt);
 		PlateRack_Update();
 
@@ -274,6 +276,9 @@ void Game_Update(float delta_time)
 		{
 			GamePlayer_Update(world_dt);
 		}
+
+		GroundWave_Update(world_dt);
+		if (InputKeyboard_IsTrigger(KK_G)) GroundWave_Start(0.0f, 5.0f);
 
 		// --- Enemy Update ---
 		EnemyManager_Update(world_dt);

@@ -6,13 +6,14 @@ LastUpdate : 2026/12/15
 -----------------------------------------------------------------------------
 
 ============================================================================*/
-#include "projectile.h"
-
 #include <algorithm>
 #include <cmath>
 #include <iterator>
 
 #include "billboard.h"
+
+#include "projectile.h"
+
 #include "texture.h"
 #include "camera.h"
 #include "camera_manager.h"
@@ -264,7 +265,7 @@ void Projectile_Initialize()
 	g_TexFood = Texture_Load("fx/serve_food", L"assets/textures/serve_food.png");
 	g_TexGlow = Texture_Load("fx/serve_glow", L"assets/textures/serve_glow.png");
 	g_TexRing = Texture_Load("fx/warn_ring", L"assets/textures/cook_ring.png");
-	g_TexFill = Texture_Load("fx/warn_fill", L"assets/textures/shadow_fill.png");
+	g_TexFill = Texture_Load("fx/warn_fill", L"assets/textures/shadow.png");
 	Projectile_Finalize();
 }
 

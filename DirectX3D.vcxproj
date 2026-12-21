@@ -213,6 +213,7 @@
     <ClInclude Include="game_event.h" />
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
+    <ClInclude Include="ground_wave.h" />
     <ClInclude Include="kitchen_station.h" />
     <ClInclude Include="plate_rack.h" />
     <ClInclude Include="player_mode.h" />
@@ -318,6 +319,7 @@
     <ClCompile Include="game_text.cpp" />
     <ClCompile Include="game_time.cpp" />
     <ClCompile Include="grid.cpp" />
+    <ClCompile Include="ground_wave.cpp" />
     <ClCompile Include="input_keyboard.cpp" />
     <ClCompile Include="input_mouse.cpp" />
     <ClCompile Include="input_xinput.cpp" />

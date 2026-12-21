@@ -19,7 +19,7 @@ void Battle_Finalize();
 
 void Battle_Update(float delta_time);
 
-bool Battle_Serve(const int slots[], int count, int opening);								
+bool Battle_Serve(const int slots[], int count);								
 
 bool Battle_IsWon();		// boss HP 0
 bool Battle_IsLost();		// player HP 0

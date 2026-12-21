@@ -202,7 +202,7 @@ void Battle_Update(float delta_time)
 	}
 }
 
-bool Battle_Serve(const int slots[], int count, int opening)
+bool Battle_Serve(const int slots[], int count)
 {
 	ServeFood foods[MAX_SERVE]; 
 	if (g_Pending.active || Battle_IsWon() || Battle_IsLost() || !CollectServe(slots, count, foods))
@@ -211,7 +211,7 @@ bool Battle_Serve(const int slots[], int count, int opening)
 	}
 
 	const Order& order = GetOrder(g_OrderIndex);
-	g_Pending.result = JudgeServe(order, foods, count, false);
+	g_Pending.result = JudgeServe(order, foods, count, g_Opening);
 	g_Pending.message = ServeMessage(order, g_Pending.result, foods, count);
 	g_Pending.thrown = count;
 	g_Pending.landed = 0;
@@ -270,7 +270,7 @@ ServeResult Battle_PreviewServe(const int slots[], int count)
 	{
 		return ServeResult{};
 	}
-	return JudgeServe(GetOrder(g_OrderIndex), foods, count, false);
+	return JudgeServe(GetOrder(g_OrderIndex), foods, count, g_Opening);
 }
 
 const ServeResult& Battle_GetLastServe()

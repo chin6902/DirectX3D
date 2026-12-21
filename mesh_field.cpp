@@ -8,6 +8,8 @@ LastUpdate : 2026/10/20
 ============================================================================*/
 #include <d3d11.h>
 #include <DirectXMath.h>
+#include <cmath>
+#include <cstring>
 
 #include "mesh_field.h"
 #include "config.h"
@@ -30,6 +32,11 @@ struct Vertex
 	XMFLOAT2 uv;
 };
 
+static Vertex* g_pVertices{ nullptr };
+static int   g_NumVertex{ 0 };
+static float g_StepX{ 1.0f };
+static bool  g_Deformed{ false };
+
 static int g_NumIndex{ 0 };
 
 void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v_count)
@@ -44,9 +51,9 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 
 	D3D11_BUFFER_DESC bd{
 		.ByteWidth = sizeof(Vertex) * NUM_VERTEX,
-		.Usage = D3D11_USAGE_IMMUTABLE,
+		.Usage = D3D11_USAGE_DYNAMIC,
 		.BindFlags = D3D11_BIND_VERTEX_BUFFER,
-		.CPUAccessFlags = 0
+		.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE
 	};
 
 	Vertex* pV = new Vertex[NUM_VERTEX];
@@ -64,7 +71,7 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 			pV[INDEX].position = {POS_X, 0.0f, POS_Z};
 			pV[INDEX].normal = { 0.0f, 1.0f, 0.0f };
 			pV[INDEX].color = { 1.0f, 1.0f, 1.0f, 1.0f };
-			pV[INDEX].uv = { (float)x, (float)z };
+			pV[INDEX].uv = { grid_width * x, grid_depth * z };
 		}
 	}
 
@@ -74,7 +81,10 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 
 	Direct3D_GetDevice()->CreateBuffer(&bd, &sd, &g_pVertexBuffer);
 
-	delete[] pV;
+	g_pVertices = pV;		
+	g_NumVertex = NUM_VERTEX;
+	g_StepX = grid_width;
+	g_Deformed = false;
 
 	D3D11_BUFFER_DESC ibd{
 		.ByteWidth = sizeof(unsigned short) * g_NumIndex,
@@ -111,8 +121,47 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 
 void MeshField_Finalize()
 {
+	delete[] g_pVertices;
+	g_pVertices = nullptr;
+	g_NumVertex = 0;
 	SAFE_RELEASE(g_pVertexBuffer);
 	SAFE_RELEASE(g_pIndexBuffer);
+}
+
+void MeshField_Deform(float (*height)(float x, float z))
+{
+	if (!g_pVertices || (!height && !g_Deformed))
+	{
+		return;		
+	}
+
+	const float e = g_StepX;
+	for (int i = 0; i < g_NumVertex; i++)
+	{
+		Vertex& v = g_pVertices[i];
+		const float x = v.position.x;
+		const float z = v.position.z;
+		if (!height)
+		{
+			v.position.y = 0.0f;
+			v.normal = { 0.0f, 1.0f, 0.0f };
+			continue;
+		}
+		v.position.y = height(x, z);
+
+		// Slope from the neighbours on each side -> the normal, so the light shades the hill
+		const float sx = (height(x + e, z) - height(x - e, z)) / (2.0f * e);
+		const float sz = (height(x, z + e) - height(x, z - e)) / (2.0f * e);
+		XMStoreFloat3(&v.normal, XMVector3Normalize(XMVectorSet(-sx, 1.0f, -sz, 0.0f)));
+	}
+
+	D3D11_MAPPED_SUBRESOURCE mapped{};
+	if (SUCCEEDED(Direct3D_GetDeviceContext()->Map(g_pVertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+	{
+		memcpy(mapped.pData, g_pVertices, sizeof(Vertex) * g_NumVertex);
+		Direct3D_GetDeviceContext()->Unmap(g_pVertexBuffer, 0);
+	}
+	g_Deformed = (height != nullptr);
 }
 
 void MeshField_Draw()
