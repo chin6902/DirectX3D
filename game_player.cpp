@@ -10,6 +10,7 @@ LastUpdate : 2026/10/21
 #include <DirectXMath.h>
 
 #include "game_player.h"
+#include "config.h"
 #include "camera_free.h"
 #include "player_camera.h"
 #include "input_keyboard.h"
@@ -72,7 +73,7 @@ static bool HitMap(const XMFLOAT3& p);
 
 void GamePlayer_Initialize(const DirectX::XMFLOAT3& position, float angle_y)
 {
-    g_pModel = ModelLoad("assets/models/StandardWalk.fbx", 0.01f, false);
+    g_pModel = ModelLoad("assets/models/kirby4.fbx", 0.1f, false);
     g_Position = position;
     g_Velocity = { 0.0f, 0.0f, 0.0f };
     g_TargetDirection = { 1.0f, 0.0f, 0.0f };
@@ -257,6 +258,13 @@ void GamePlayer_Update(float delta_time)
         if (hit.IsHit()) ResolveHit(position, velocity, hit);
     }
 
+    const float from_centre = XMVectorGetX(XMVector3Length(XMVectorSetY(position, 0.0f)));
+    if (from_centre > STAGE_RADIUS)
+    {
+        const float k = STAGE_RADIUS / from_centre;
+        position *= XMVectorSet(k, 1.0f, k, 1.0f);
+    }
+
     // --- Ground collision ---
     if (XMVectorGetY(position) < 0.0f)
     {
@@ -288,6 +296,7 @@ void GamePlayer_Draw()
 {
 #ifdef _DEBUG
     Collision3D_Debug_Add(GamePlayer_GetAABB());
+    Collision3D_Debug_Add(GamePlayer_GetCollider());
 #endif
     float alpha = 1.0f;
     if (g_InvincibleTimer > 0.0f)
@@ -327,6 +336,13 @@ static CollisionAABB MakePlayerAABB(FXMVECTOR position)
 CollisionAABB GamePlayer_GetAABB()
 {
     return MakePlayerAABB(XMLoadFloat3(&g_Position));
+}
+
+Collider GamePlayer_GetCollider()
+{
+    const CollisionAABB box = GamePlayer_GetAABB();
+    const float bottom = box.GetCenter().y - box.GetHalfHeight();
+    return Collider_Capsule({ g_Position.x, bottom, g_Position.z }, box.GetHalfHeight() * 2.0f, box.GetHalfWidth());
 }
 
 static void ResolveHit(XMVECTOR& position, XMVECTOR& velocity, const HitData3D& hit)

@@ -7,12 +7,26 @@ LastUpdate : 2026/11/26
 
 ============================================================================*/
 #include "game_enemy.h"
+
+#include <algorithm>
+
 #include "game_map.h"
 #include "game_object.h"
 
 using namespace DirectX;
 
 static constexpr float ENEMY_GRAVITY_Y = -200.0f;
+
+ColliderSet GameEnemy::GetColliders() const
+{
+	const CollisionAABB box = GetAABB();
+	const DirectX::XMFLOAT3& c = box.GetCenter();
+	const float radius = std::min(box.GetHalfWidth(), box.GetHalfDepth());
+
+	ColliderSet set;
+	set.Add(Collider_Capsule({ c.x, c.y - box.GetHalfHeight(), c.z }, box.GetHalfHeight() * 2.0f, radius));
+	return set;
+}
 
 void GameEnemy::TakeDamage(int damage)
 {

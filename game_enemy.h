@@ -12,6 +12,7 @@ LastUpdate : 2026/11/26
 #include <DirectXMath.h>
 #include "collision.h"
 #include "enemy_type.h"
+#include "collider.h"
 
 class GameEnemy
 {
@@ -25,6 +26,7 @@ public:
 	virtual void Update(float delta_time) = 0;
 	virtual void Draw() const = 0;
 	virtual CollisionAABB GetAABBAt(const DirectX::XMFLOAT3& position) const = 0;
+	virtual ColliderSet GetColliders() const;
 
 	virtual EnemyType GetType() const = 0;
 	virtual void TakeDamage(int damage);

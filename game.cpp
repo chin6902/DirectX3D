@@ -64,6 +64,7 @@ LastUpdate : 2026/06/24
 #include "projectile.h"
 #include "serve_popup.h"
 #include "ground_wave.h"
+#include "pot_attack.h"
 
 using namespace DirectX;
 
@@ -111,7 +112,7 @@ void Game_Initialize()
 	g_RunTime = 0.0f;
 	g_RunStarted = false;
 
-	Texture_Load("Ground", L"assets/textures/stone.png", true);
+	Texture_Load("Ground", L"assets/textures/bg1.png", true);
 	g_TextureID_Potion = Texture_Load(L"assets/textures/potion.png", true);
 	RenderTarget_Create(g_SceneRT, "rt/scene", SCREEN_WIDTH, SCREEN_HEIGHT);
 	DepthShadow_Initialize();
@@ -119,7 +120,7 @@ void Game_Initialize()
 	ShaderConstant_Get3D().Initialize();
 	GameText_Initialize();
 
-	GamePlayer_Initialize({ 0.0f, 0.0f, 0.0f }, 0.0f);
+	GamePlayer_Initialize({ 0.0f, 0.0f, 3.0f }, 0.0f);
 
 	PlayerCamera_Get().Initialize(GamePlayer_GetPosition(), 9.0f, XMConvertToRadians(25.0f), 0.0f);
 	CameraManager_SetActive(&PlayerCamera_Get());
@@ -135,6 +136,7 @@ void Game_Initialize()
 	GamePlayerBullet_Initialize();
 	GameExplosion_Initialize();
 	Projectile_Initialize();
+	PotAttack_Initialize();
 
 	GameEvent_Initialize();
 	GameEvent_Subscribe(kGameEvent_BossDefeated, []() {EnterEndState(true); });
@@ -142,7 +144,7 @@ void Game_Initialize()
 
 	EnemyManager_Initialize();
 
-	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 5.0f });
+	EnemyManager_Spawn(kEnemyType_Boss, { 0.0f, 0.0f, 0.0f });
 
 	GameTime_Initialize();
 	PlayerMode_Initialize();
@@ -187,6 +189,7 @@ void Game_Finalize()
 	PlayerMode_Finalize();
 	EnemyManager_Finalize();
 	GameEvent_Finalize();
+	PotAttack_Finalize();
 	Projectile_Finalize();
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
@@ -278,10 +281,16 @@ void Game_Update(float delta_time)
 		}
 
 		GroundWave_Update(world_dt);
-		if (InputKeyboard_IsTrigger(KK_G)) GroundWave_Start(0.0f, 5.0f);
+
+#ifdef _DEBUG
+		if (InputKeyboard_IsTrigger(KK_G)) GroundWave_Start(0.0f, 0.0f);
+		if (InputKeyboard_IsTrigger(KK_F5)) PotAttack_Start(kPotPattern_HuntScatter);
+		if (InputKeyboard_IsTrigger(KK_F6)) PotAttack_Start(kPotPattern_Checker);
+#endif
 
 		// --- Enemy Update ---
 		EnemyManager_Update(world_dt);
+		PotAttack_Update(world_dt);
 
 		// --- Camera ---
 		const bool exploring = (PlayerMode_Get() == kInput_Explore);
@@ -377,6 +386,7 @@ void Game_Draw()
 	GameMap_Draw();
 	GameObject_Draw();
 	EnemyManager_Draw();
+	PotAttack_DrawModels();
 	GamePlayer_Draw();
 	DepthShadow_End();
 #ifdef _DEBUG
@@ -410,6 +420,7 @@ void Game_Draw()
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
 	CookSpot_Draw();
+	PotAttack_DrawDecals();
 
 	// --- primitives (world-space lines) ---
 	ShaderManager_Bind(kShader_Primitive3D);
@@ -510,14 +521,14 @@ void Collision_BulletsVsEnemies()
 
 void Collision_PlayerVsEnemies()
 {
-	const CollisionAABB player = GamePlayer_GetAABB();
+	const Collider player = GamePlayer_GetCollider();
 
 	for (int i = 0; i < EnemyManager_GetCount(); i++)
 	{
 		GameEnemy* enemy = EnemyManager_Get(i);
 		if (enemy->IsDestroy()) continue;
 
-		if (player.IsOverlap(enemy->GetAABB()))
+		if (Collider_Overlap(player, enemy->GetColliders())) 
 		{
 			if (GamePlayer_TakeHit(enemy->GetPosition()))
 			{

@@ -333,6 +333,12 @@
     <ClInclude Include="ground_wave.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="collider.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="pot_attack.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -612,6 +618,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ground_wave.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="collider.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="pot_attack.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

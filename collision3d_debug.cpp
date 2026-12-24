@@ -9,6 +9,7 @@ LastUpdate : 2026/11/10
 #include <DirectXMath.h>
 #include "debug_mode.h"
 #include <cstring>
+#include <algorithm>
 
 #include "collision3d_debug.h"
 #include "direct3d.h"
@@ -84,6 +85,76 @@ void Collision3D_Debug_Add(const CollisionAABB& aabb)
     for (const auto& e : EDGE)
     {
         AddLine(p[e[0]], p[e[1]]);
+    }
+}
+
+// A flat circle at height y, with more segments the bigger it is
+static void AddCircle(float x, float y, float z, float radius)
+{
+    if (radius <= 0.0f) { return; }
+
+    const int segments = std::clamp((int)(radius * 8.0f), 12, 96);
+    for (int i = 0; i < segments; i++)
+    {
+        const float a0 = XM_2PI * i / segments;
+        const float a1 = XM_2PI * (i + 1) / segments;
+        AddLine({ x + cosf(a0) * radius, y, z + sinf(a0) * radius },
+            { x + cosf(a1) * radius, y, z + sinf(a1) * radius });
+    }
+}
+
+// A footprint edge (radius r) drawn as circles that follow the rounding:
+// the straight part from y0 to y1, then the rounded caps above and below
+static void AddRoundedEdge(const Collider& c, float r, float outward)
+{
+    static constexpr float kSteps[] = { 0.0f, 0.5f, 0.866f };	// sin of 0, 30 and 60 degrees
+    for (float s : kSteps)
+    {
+        if (s > 0.0f && c.round <= 0.0f) { break; }
+
+        const float cos_ = sqrtf(1.0f - s * s);
+        const float radius = r + outward * c.round * cos_;
+        AddCircle(c.x, c.y0 - c.round * s, c.z, radius);
+        if (c.y1 > c.y0 || s > 0.0f)
+        {
+            AddCircle(c.x, c.y1 + c.round * s, c.z, radius);
+        }
+    }
+    // Four upright lines on the straight part
+    const float side = r + outward * c.round;
+    for (int i = 0; i < 4 && c.y1 > c.y0; i++)
+    {
+        const float a = XM_PIDIV2 * i;
+        AddLine({ c.x + cosf(a) * side, c.y0, c.z + sinf(a) * side },
+            { c.x + cosf(a) * side, c.y1, c.z + sinf(a) * side });
+    }
+}
+
+void Collision3D_Debug_Add(const Collider& c)
+{
+    if (!g_Enabled || !DebugMode_IsActive()) { return; }
+
+    switch (c.foot)
+    {
+    case kFoot_Disc:
+        AddRoundedEdge(c, c.radius, 1.0f);
+        break;
+    case kFoot_Ring:
+        AddRoundedEdge(c, c.radius, 1.0f);		// outer edge
+        AddRoundedEdge(c, c.inner, -1.0f);		// inner edge
+        break;
+    case kFoot_Rect:
+        Collision3D_Debug_Add(CollisionAABB(c.halfX + c.round, (c.y1 - c.y0) * 0.5f + c.round, c.halfZ + c.round,
+            { c.x, (c.y0 + c.y1) * 0.5f, c.z }));
+        break;
+    }
+}
+
+void Collision3D_Debug_Add(const ColliderSet& set)
+{
+    for (int i = 0; i < set.count; i++)
+    {
+        Collision3D_Debug_Add(set.part[i]);
     }
 }
 

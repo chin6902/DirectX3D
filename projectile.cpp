@@ -14,6 +14,7 @@ LastUpdate : 2026/12/15
 
 #include "projectile.h"
 
+#include "collider.h"
 #include "texture.h"
 #include "camera.h"
 #include "camera_manager.h"
@@ -43,6 +44,9 @@ static constexpr float DASH_AHEAD = 0.6f;
 static constexpr float SPLASH_TIME = 0.35f;
 static constexpr float DISH_SIZE = 0.9f;
 static constexpr float SPIT_RADIUS = 1.4f;
+static constexpr float SPIT_SPLASH_HEIGHT = 3.0f;	
+static constexpr float DISH_HIT_RADIUS = 0.3f;		
+static constexpr float SPIT_HIT_RADIUS = 0.4f;
 
 enum FlightShape
 {
@@ -183,12 +187,12 @@ static float DistanceXZ(const XMFLOAT3& a, const XMFLOAT3& b)
 static bool HitsBoss(const XMFLOAT3& position)
 {
 	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
-	return boss && CollisionAABB(0.3f, 0.3f, 0.3f, position).IsOverlap(boss->GetAABB());
+	return boss && Collider_Overlap(Collider_Sphere(position, DISH_HIT_RADIUS), boss->GetColliders());
 }
 
 static bool TouchesPlayer(const XMFLOAT3& position)
 {
-	return CollisionAABB(0.4f, 0.4f, 0.4f, position).IsOverlap(GamePlayer_GetAABB());
+	return Collider_Overlap(Collider_Sphere(position, SPIT_HIT_RADIUS), GamePlayer_GetCollider());
 }
 
 static void HurtPlayer(const XMFLOAT3& from)
@@ -206,7 +210,7 @@ static void Land(Dish& d)
 	{
 		GameEvent_Post(kGameEvent_ServeLanded);
 	}
-	else if (DistanceXZ(GamePlayer_GetPosition(), d.point) <= SPIT_RADIUS)
+	else if (Collider_Overlap(GamePlayer_GetCollider(), Collider_Cylinder({ d.point.x, d.pointGround, d.point.z }, SPIT_RADIUS, SPIT_SPLASH_HEIGHT)))
 	{
 		HurtPlayer(d.point);
 	}

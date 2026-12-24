@@ -165,6 +165,7 @@
     <ClInclude Include="camera_free.h" />
     <ClInclude Include="camera_manager.h" />
     <ClInclude Include="circle_shadow.h" />
+    <ClInclude Include="collider.h" />
     <ClInclude Include="collision.h" />
     <ClInclude Include="collision3d_debug.h" />
     <ClInclude Include="collision_debug.h" />
@@ -238,6 +239,7 @@
     <ClInclude Include="mouse.h" />
     <ClInclude Include="mouse_ui.h" />
     <ClInclude Include="player_camera.h" />
+    <ClInclude Include="pot_attack.h" />
     <ClInclude Include="projectile.h" />
     <ClInclude Include="render_state.h" />
     <ClInclude Include="render_target.h" />
@@ -270,6 +272,7 @@
     <ClCompile Include="camera_free.cpp" />
     <ClCompile Include="camera_manager.cpp" />
     <ClCompile Include="circle_shadow.cpp" />
+    <ClCompile Include="collider.cpp" />
     <ClCompile Include="collision.cpp" />
     <ClCompile Include="collision3d_debug.cpp" />
     <ClCompile Include="collision_debug.cpp" />
@@ -337,6 +340,7 @@
     <ClCompile Include="plate_rack.cpp" />
     <ClCompile Include="player_camera.cpp" />
     <ClCompile Include="player_mode.cpp" />
+    <ClCompile Include="pot_attack.cpp" />
     <ClCompile Include="projectile.cpp" />
     <ClCompile Include="render_state.cpp" />
     <ClCompile Include="render_target.cpp" />

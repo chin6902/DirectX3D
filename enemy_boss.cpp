@@ -22,7 +22,7 @@ LastUpdate : 2026/12/07
 
 using namespace DirectX;
 
-static constexpr float BOSS_MODEL_SCALE = 3.0f;    
+static constexpr float BOSS_MODEL_SCALE = 0.01f;    
 static constexpr int   BOSS_BODY_HP = 1;      
 static MODEL* s_pModel{ nullptr };
 
@@ -68,7 +68,7 @@ EnemyBoss::~EnemyBoss()
 
 bool EnemyBoss::LoadResources()
 {
-	s_pModel = ModelLoad("assets/models/slime.fbx", BOSS_MODEL_SCALE, false);
+	s_pModel = ModelLoad("assets/models/chef_walrus.fbx", BOSS_MODEL_SCALE, false);
 	return s_pModel != nullptr;
 }
 
@@ -123,7 +123,7 @@ void EnemyBoss::Draw() const
 	ModelDraw(s_pModel, w);
 
 #ifdef _DEBUG
-	Collision3D_Debug_Add(GetAABB());
+	Collision3D_Debug_Add(GetColliders());
 #endif
 }
 

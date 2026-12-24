@@ -16,7 +16,7 @@ LastUpdate : 2026/12/01
 #include "projectile.h"
 
 static const float BOSS_HP = 100.0f;
-static const float PLAYER_HP = 5.0f;	
+static const float PLAYER_HP = 50.0f;	
 
 static Health g_Boss;
 static Health g_Player;
@@ -126,6 +126,7 @@ static void ApplyServe()
 	const ServeResult& r = g_Pending.result;
 	g_Pending.active = false;
 	g_LastServe = r;
+	g_LastFood = g_Pending.firstFood;
 	g_Message = g_Pending.message;
 
 	if (r.damage > 0.0f && g_Boss.Damage(r.damage))
@@ -280,7 +281,12 @@ const ServeResult& Battle_GetLastServe()
 
 void Battle_SetOpening(int kind)
 {
+	const bool started = (kind != kOpening_None && kind != g_Opening);
 	g_Opening = kind;
+	if (started)
+	{
+		GameEvent_Post(kGameEvent_OpeningStarted);
+	}
 }
 
 int Battle_GetOpening()

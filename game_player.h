@@ -12,6 +12,7 @@ LastUpdate : 2026/10/21
 #include <DirectXMath.h>
 
 #include "collision.h"
+#include "collider.h"
 
 void GamePlayer_Initialize(const DirectX::XMFLOAT3& position, float angle_y);
 void GamePlayer_Finalize();
@@ -23,6 +24,7 @@ const DirectX::XMFLOAT3& GamePlayer_GetPosition();
 const DirectX::XMFLOAT3& GamePlayer_GetFrontVector();
 
 CollisionAABB GamePlayer_GetAABB();
+Collider GamePlayer_GetCollider();
 bool GamePlayer_TakeHit(const DirectX::XMFLOAT3& from_position);
 
 #endif

@@ -11,6 +11,7 @@ LastUpdate : 2026/12/15
 #include <random>
 
 #include "cook_spot.h"
+#include "config.h"
 #include "circle_shadow.h"
 #include "texture.h"
 #include "render_state.h"
@@ -21,9 +22,9 @@ using namespace DirectX;
 static constexpr float RADIUS = 2.0f;			
 static constexpr float MIN_DISTANCE = 10.0f;	
 static constexpr float MAX_DISTANCE = 14.0f;
-static constexpr float BOSS_SPACE = 10.0f;		
-static constexpr float FIELD_HALF = 21.0f;		
-static constexpr int   TRIES = 20;
+static constexpr float BOSS_SPACE = 8.0f;
+static constexpr float FIELD_RADIUS = STAGE_RADIUS - RADIUS;	
+static constexpr int   TRIES = 40;
 
 static std::mt19937 g_Random{ std::random_device{}() };
 static int      g_TextureID = -1;
@@ -64,15 +65,19 @@ void CookSpot_Spawn(const XMFLOAT3& player, const XMFLOAT3& boss)
 	{
 		const float a = angle(g_Random), d = distance(g_Random);
 		spot = { player.x + cosf(a) * d, 0.0f, player.z + sinf(a) * d };
-		const bool inField = fabsf(spot.x) <= FIELD_HALF && fabsf(spot.z) <= FIELD_HALF;
+		const bool inField = DistanceXZ(spot, { 0.0f, 0.0f, 0.0f }) <= FIELD_RADIUS;
 		if (inField && DistanceXZ(spot, boss) >= BOSS_SPACE)
 		{
 			break;
 		}
 	}
 	// Even after many bad tries, it must stay on the field.
-	spot.x = std::clamp(spot.x, -FIELD_HALF, FIELD_HALF);
-	spot.z = std::clamp(spot.z, -FIELD_HALF, FIELD_HALF);
+	const float r = DistanceXZ(spot, { 0.0f, 0.0f, 0.0f });
+	if (r > FIELD_RADIUS)
+	{
+		spot.x *= FIELD_RADIUS / r;
+		spot.z *= FIELD_RADIUS / r;
+	}
 
 	g_Position = spot;
 	g_Active = true;

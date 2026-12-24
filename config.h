@@ -11,5 +11,6 @@ Settings for the game
 
 inline constexpr unsigned int SCREEN_WIDTH = { 1600 };
 inline constexpr unsigned int SCREEN_HEIGHT = { 900 };
+inline constexpr float STAGE_RADIUS = { 25.0f };
 
 #endif
