@@ -34,7 +34,10 @@ static constexpr int   MAX_ROLLS = 16;
 
 // --- falling ---
 static constexpr float WARN_TIME = 1.4f;		// from the first shadow to the landing
-static constexpr float FALL_TIME = 0.35f;		// the pot is visible for the last 0.35 s
+static constexpr float FALL_TIME = 0.2f;		// the drop itself, at the end of WARN_TIME
+static constexpr float HOVER_HEIGHT = 4.0f;		// where the pot waits before it drops
+static constexpr float APPEAR_TIME = 0.2f;		// grows from nothing to full size
+static constexpr float SHAKE_TIME = 0.4f;		// trembles just before it drops
 static constexpr float DROP_HEIGHT = 12.0f;
 static constexpr float DROP_RADIUS = 1.3f;		// the bowl or the pot's body, never a handle
 static constexpr float SHADOW_START = 0.3f;		// the shadow starts at 30 % of its size
@@ -55,9 +58,9 @@ static constexpr float WAVE2_DELAY = WARN_TIME + 0.2f;
 static constexpr float ROLL_RADIUS = 1.3f;
 static constexpr float ROLL_HALF_LENGTH = 1.56f;	// the pot lies across its path: 3.1 wide
 static constexpr float ROLL_FIRST = 4.5f;			// the two middle paths pass beside the boss
-static constexpr float ROLL_SPACING = 5.9f;
-static constexpr float ROLL_SPEED = 12.0f;
-static constexpr float ROLL_WARN = 1.5f;			// = frame 45 of the "swing" clip
+static constexpr float ROLL_SPACING = 6.5f;
+static constexpr float ROLL_SPEED = 17.0f;
+static constexpr float ROLL_WARN = 1.2f;			// = frame 45 of the "swing" clip
 static constexpr float ROLL_WAVE2 = ROLL_WARN + STAGE_RADIUS / ROLL_SPEED;
 static constexpr float PATH_ALPHA = 0.3f;
 
@@ -102,6 +105,27 @@ struct Roll
 	float dir = 1.0f;		// +1 / -1 along the path
 	bool  hit = false;		// one hit per pot
 };
+
+struct Arrival
+{
+	float size;			// 0 -> 1 as it pops in
+	float height;		// above its landing spot
+	float tremble;		// a small angle, back and forth
+	float fall;			// 0 = still waiting, 1 = landed
+};
+
+static Arrival GetArrival(float time, float land_time)
+{
+	const float fall_start = land_time - FALL_TIME;
+	const float nervous = std::clamp((time - (fall_start - SHAKE_TIME)) / SHAKE_TIME, 0.0f, 1.0f);
+
+	Arrival a{};
+	a.size = std::clamp(time / APPEAR_TIME, 0.01f, 1.0f);
+	a.fall = std::clamp((time - fall_start) / FALL_TIME, 0.0f, 1.0f);
+	a.height = HOVER_HEIGHT * (1.0f - a.fall * a.fall);		// speeds up as it falls
+	a.tremble = (a.fall > 0.0f) ? 0.0f : 0.15f * nervous * sinf(time * 50.0f);
+	return a;
+}
 
 static Drop   g_Drops[MAX_DROPS];
 static Roll   g_Rolls[MAX_ROLLS];
@@ -475,13 +499,21 @@ void PotAttack_DrawDecals()
 static void DrawDrop(const Drop& d)
 {
 	const float fall = d.time - (WARN_TIME - FALL_TIME);
-	if (d.wait > 0.0f || fall <= 0.0f)
+	if (d.wait > 0.0f)
 	{
 		return;
 	}
-	const float f = std::min(fall / FALL_TIME, 1.0f);
-	const float y = DROP_HEIGHT * (1.0f - f * f);		// speeds up as it falls
-	ModelDraw(g_pDropModels[d.model], XMMatrixRotationY(d.turn + f * 2.0f) * XMMatrixTranslation(d.x, y, d.z));
+	const float fall_start = WARN_TIME - FALL_TIME;
+	const float f = std::clamp((d.time - fall_start) / FALL_TIME, 0.0f, 1.0f);		// 0 = still waiting, 1 = landed
+	const float size = std::clamp(d.time / APPEAR_TIME, 0.01f, 1.0f);
+	const float y = HOVER_HEIGHT * (1.0f - f * f);		// speeds up as it falls
+
+	// Trembles until it drops
+	const float nervous = (f > 0.0f) ? 0.0f : std::clamp((d.time - (fall_start - SHAKE_TIME)) / SHAKE_TIME, 0.0f, 1.0f);
+	const float tilt = 0.15f * nervous * sinf(d.time * 50.0f);
+
+	ModelDraw(g_pDropModels[d.model],
+		XMMatrixScaling(size, size, size) * XMMatrixRotationZ(tilt) * XMMatrixRotationY(d.turn + f * 2.0f) * XMMatrixTranslation(d.x, y, d.z));
 
 #ifdef _DEBUG
 	Collision3D_Debug_Add(DropCollider(d));
@@ -490,15 +522,18 @@ static void DrawDrop(const Drop& d)
 
 static void DrawRoll(const Roll& r)
 {
-	if (r.wait > 0.0f || r.time < ROLL_WARN)
+	if (r.wait > 0.0f)
 	{
 		return;
 	}
+	const Arrival a = GetArrival(r.time, ROLL_WARN);		// lands at the start of its path, then rolls at once
 	const float angle = RollDistance(r) / ROLL_RADIUS;
 	const float hop = std::max(ROLL_RADIUS, 1.64f * fabsf(sinf(angle)) + 0.30f * fabsf(cosf(angle)));	// over its own handles
 	const float yaw = (r.alongZ ? 0.0f : XM_PIDIV2) + ((r.dir < 0.0f) ? XM_PI : 0.0f);
 	const XMFLOAT3 at = RollPosition(r);
-	ModelDraw(g_pRollModel, XMMatrixRotationX(angle) * XMMatrixRotationY(yaw) * XMMatrixTranslation(at.x, hop, at.z));
+	ModelDraw(g_pRollModel,
+		XMMatrixScaling(a.size, a.size, a.size) * XMMatrixRotationX(angle + a.tremble) *
+		XMMatrixRotationY(yaw) * XMMatrixTranslation(at.x, hop + a.height, at.z));
 
 #ifdef _DEBUG
 	Collision3D_Debug_Add(RollCollider(r));

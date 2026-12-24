@@ -25,6 +25,7 @@ public:
 
 	virtual void Update(float delta_time) = 0;
 	virtual void Draw() const = 0;
+	virtual void DrawEffects() const = 0;
 	virtual CollisionAABB GetAABBAt(const DirectX::XMFLOAT3& position) const = 0;
 	virtual ColliderSet GetColliders() const;
 

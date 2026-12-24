@@ -120,7 +120,7 @@ void Game_Initialize()
 	ShaderConstant_Get3D().Initialize();
 	GameText_Initialize();
 
-	GamePlayer_Initialize({ 0.0f, 0.0f, 3.0f }, 0.0f);
+	GamePlayer_Initialize({ 0.0f, 0.0f, 5.0f }, 0.0f);
 
 	PlayerCamera_Get().Initialize(GamePlayer_GetPosition(), 9.0f, XMConvertToRadians(25.0f), 0.0f);
 	CameraManager_SetActive(&PlayerCamera_Get());
@@ -286,6 +286,8 @@ void Game_Update(float delta_time)
 		if (InputKeyboard_IsTrigger(KK_G)) GroundWave_Start(0.0f, 0.0f);
 		if (InputKeyboard_IsTrigger(KK_F5)) PotAttack_Start(kPotPattern_HuntScatter);
 		if (InputKeyboard_IsTrigger(KK_F6)) PotAttack_Start(kPotPattern_Checker);
+		if (InputKeyboard_IsTrigger(KK_F7)) PotAttack_Start(kPotPattern_Roll);
+
 #endif
 
 		// --- Enemy Update ---
@@ -386,7 +388,6 @@ void Game_Draw()
 	GameMap_Draw();
 	GameObject_Draw();
 	EnemyManager_Draw();
-	PotAttack_DrawModels();
 	GamePlayer_Draw();
 	DepthShadow_End();
 #ifdef _DEBUG
@@ -416,6 +417,7 @@ void Game_Draw()
 
 	ShaderConstant_Get3D().SetRimStrength(RIM_STRENGTH);
 	EnemyManager_Draw();
+	PotAttack_DrawModels();
 	GamePlayer_Draw();
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
