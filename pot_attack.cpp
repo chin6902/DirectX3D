@@ -29,7 +29,7 @@ LastUpdate : 2026/12/23
 using namespace DirectX;
 
 static constexpr float MODEL_SCALE = 0.01f;
-static constexpr int   MAX_DROPS = 72;
+static constexpr int   MAX_DROPS = 128;
 static constexpr int   MAX_ROLLS = 16;
 
 // --- falling ---

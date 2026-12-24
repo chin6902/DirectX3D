@@ -61,6 +61,14 @@ void EnemyManager_Draw()
 	}
 }
 
+void EnemyManager_DrawEffects()
+{
+	for (const std::unique_ptr<GameEnemy>& enemy : g_Enemies)
+	{
+		if (enemy) { enemy->DrawEffects(); }
+	}
+}
+
 void EnemyManager_CleanUp()
 {
 	std::erase_if(g_Enemies, [](const std::unique_ptr<GameEnemy>& enemy) { return enemy->IsDestroy(); });

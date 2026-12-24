@@ -120,7 +120,7 @@ void Game_Initialize()
 	ShaderConstant_Get3D().Initialize();
 	GameText_Initialize();
 
-	GamePlayer_Initialize({ 0.0f, 0.0f, 5.0f }, 0.0f);
+	GamePlayer_Initialize({ 0.0f, 0.0f, -12.0f }, 0.0f);
 
 	PlayerCamera_Get().Initialize(GamePlayer_GetPosition(), 9.0f, XMConvertToRadians(25.0f), 0.0f);
 	CameraManager_SetActive(&PlayerCamera_Get());
@@ -128,7 +128,7 @@ void Game_Initialize()
 	GameMap_Initialize();
 	GameObject_Initialize();
 
-	MeshField_Initialize(0.5f, 0.5f, 100, 100);
+	MeshField_Initialize(0.5f, 0.5f, 104, 104, STAGE_RADIUS + 1.0f);	
 	Grid_Initialize();
 	GroundWave_Initialize();
 
@@ -422,6 +422,7 @@ void Game_Draw()
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
 	CookSpot_Draw();
+	EnemyManager_DrawEffects();
 	PotAttack_DrawDecals();
 
 	// --- primitives (world-space lines) ---

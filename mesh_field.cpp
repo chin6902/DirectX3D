@@ -10,6 +10,7 @@ LastUpdate : 2026/10/20
 #include <DirectXMath.h>
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 #include "mesh_field.h"
 #include "config.h"
@@ -39,7 +40,7 @@ static bool  g_Deformed{ false };
 
 static int g_NumIndex{ 0 };
 
-void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v_count)
+void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v_count, float radius)
 {
 	const int NUM_VERTEX_H = h_count + 1;
 	const int NUM_VERTEX_V = v_count + 1;
@@ -57,6 +58,7 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 	};
 
 	Vertex* pV = new Vertex[NUM_VERTEX];
+	std::vector<bool> outside(NUM_VERTEX, false);
 
 	const float START_X = grid_width * h_count * -0.5f;
 	const float START_Z = grid_depth * v_count * 0.5f;
@@ -66,12 +68,21 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 		for (int x = 0; x < NUM_VERTEX_H; x++)
 		{
 			const int INDEX = z * NUM_VERTEX_H + x;
-			const float POS_X = START_X + grid_width * x;
-			const float POS_Z = START_Z - grid_depth * z;
-			pV[INDEX].position = {POS_X, 0.0f, POS_Z};
+			float POS_X = START_X + grid_width * x;
+			float POS_Z = START_Z - grid_depth * z;
+
+			// Round field: pull every vertex outside the circle back onto its edge
+			const float r = sqrtf(POS_X * POS_X + POS_Z * POS_Z);
+			if (radius > 0.0f && r > radius)
+			{
+				POS_X *= radius / r;
+				POS_Z *= radius / r;
+				outside[INDEX] = true;
+			}
+			pV[INDEX].position = { POS_X, 0.0f, POS_Z };
 			pV[INDEX].normal = { 0.0f, 1.0f, 0.0f };
 			pV[INDEX].color = { 1.0f, 1.0f, 1.0f, 1.0f };
-			pV[INDEX].uv = { grid_width * x, grid_depth * z };
+			pV[INDEX].uv = { POS_X - START_X, START_Z - POS_Z };
 		}
 	}
 
@@ -81,7 +92,7 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 
 	Direct3D_GetDevice()->CreateBuffer(&bd, &sd, &g_pVertexBuffer);
 
-	g_pVertices = pV;		
+	g_pVertices = pV;
 	g_NumVertex = NUM_VERTEX;
 	g_StepX = grid_width;
 	g_Deformed = false;
@@ -101,18 +112,27 @@ void MeshField_Initialize(float grid_width, float grid_depth, int h_count, int v
 	{
 		for (int x = 0; x < h_count; x++)
 		{
-			if (n + 6 > g_NumIndex) break;  
+			if (n + 6 > g_NumIndex) break;
 
 			const unsigned short v0 = (unsigned short)(z * NUM_VERTEX_H + x);
 			const unsigned short v1 = (unsigned short)(z * NUM_VERTEX_H + x + 1);
 			const unsigned short v2 = (unsigned short)((z + 1) * NUM_VERTEX_H + x);
 			const unsigned short v3 = (unsigned short)((z + 1) * NUM_VERTEX_H + x + 1);
 
-			pI[n++] = v0; pI[n++] = v1; pI[n++] = v2;  // triangle 1
-			pI[n++] = v1; pI[n++] = v3; pI[n++] = v2;  // triangle 2
+			// A triangle with all 3 corners outside the circle has nothing left to show
+			if (!(outside[v0] && outside[v1] && outside[v2]))
+			{
+				pI[n++] = v0; pI[n++] = v1; pI[n++] = v2;  // triangle 1
+			}
+			if (!(outside[v1] && outside[v3] && outside[v2]))
+			{
+				pI[n++] = v1; pI[n++] = v3; pI[n++] = v2;  // triangle 2
+			}
 		}
 	}
 
+	g_NumIndex = n;		// a round field uses fewer triangles
+	ibd.ByteWidth = sizeof(unsigned short) * g_NumIndex;
 	sd.pSysMem = pI;
 	Direct3D_GetDevice()->CreateBuffer(&ibd, &sd, &g_pIndexBuffer);
 

@@ -14,6 +14,7 @@ LastUpdate : 2026/12/22
 #include "game_player.h"
 #include "game_battle.h"
 #include "collider.h"
+#include "config.h"
 
 #ifdef _DEBUG
 #include "collision3d_debug.h"
@@ -27,7 +28,7 @@ static constexpr float HEIGHT = 2.2f;		// crest height near the boss
 static constexpr float WIDTH = 1.0f;		// half width of the crest
 static constexpr float RIPPLE = 0.4f;		// a smaller ripple behind the crest (x HEIGHT)
 static constexpr float RISE = 1.5f;			// the ring grows to full height over its first 1.5 units
-static constexpr float MAX_RADIUS = 20.0f;	// flat again by here (just past the stage edge, 18)
+static constexpr float MAX_RADIUS = STAGE_RADIUS * 1.12f;
 static constexpr float HIT_FROM = 0.75f;	// the top part of the crest hurts: from 75 % of its height up
 static constexpr float HARMLESS = 0.3f;		// a crest lower than this looks flat and does nothing
 static constexpr float BACK = 0.25f;		// how thick the back half of the tube is (1 = same as the front)

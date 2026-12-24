@@ -51,8 +51,8 @@ struct BossPart
 };
 static const BossPart kBossParts[] =
 {
-	{ 0.00f, 0.70f, 1.00f },	// body: wide and low
-	{ 0.35f, 1.00f, 0.65f },	// top: narrower, up to the head
+	{ 0.00f, 0.50f, 0.86f },	// body
+	{ 0.40f, 1.00f, 0.60f },	// head and hat
 };
 
 static MODEL* s_pModel{ nullptr };
@@ -257,6 +257,7 @@ class BossDefeated : public State<EnemyBoss>
 public:
 	void Enter(EnemyBoss& boss) override
 	{
+		PotAttack_Stop();
 		boss.Explode();
 		boss.Hide();
 	}
@@ -311,7 +312,7 @@ EnemyBoss::~EnemyBoss()
 
 bool EnemyBoss::LoadResources()
 {
-	s_pModel = ModelLoad("assets/models/slime.fbx", BOSS_MODEL_SCALE, false);
+	s_pModel = ModelLoad("assets/models/chef_walrus.fbx", BOSS_MODEL_SCALE, false);
 	s_TexRing = Texture_Load("fx/warn_ring", L"assets/textures/cook_ring.png");
 	return s_pModel != nullptr;
 }

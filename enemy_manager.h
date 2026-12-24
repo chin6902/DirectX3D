@@ -19,6 +19,7 @@ void EnemyManager_Finalize();
 
 void EnemyManager_Update(float delta_time);
 void EnemyManager_Draw();
+void EnemyManager_DrawEffects();
 void EnemyManager_CleanUp();
 
 GameEnemy* EnemyManager_Spawn(EnemyType type, const DirectX::XMFLOAT3& position);
