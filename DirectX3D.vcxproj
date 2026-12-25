@@ -159,6 +159,7 @@
   <ItemGroup>
     <ClInclude Include="application.h" />
     <ClInclude Include="Audio.h" />
+    <ClInclude Include="basket.h" />
     <ClInclude Include="battle_ui.h" />
     <ClInclude Include="billboard.h" />
     <ClInclude Include="camera.h" />
@@ -203,6 +204,7 @@
     <ClInclude Include="food\FoodData.h" />
     <ClInclude Include="food\FoodFallback.h" />
     <ClInclude Include="food\HttpClient.h" />
+    <ClInclude Include="food\Ingredient.h" />
     <ClInclude Include="food\json.hpp" />
     <ClInclude Include="food\OpenAiApi.h" />
     <ClInclude Include="food_system.h" />
@@ -215,6 +217,8 @@
     <ClInclude Include="game_explosion.h" />
     <ClInclude Include="game_map.h" />
     <ClInclude Include="ground_wave.h" />
+    <ClInclude Include="ingredient_drop.h" />
+    <ClInclude Include="ingredient_icon.h" />
     <ClInclude Include="kitchen_station.h" />
     <ClInclude Include="plate_rack.h" />
     <ClInclude Include="player_mode.h" />
@@ -266,6 +270,7 @@
   <ItemGroup>
     <ClCompile Include="application.cpp" />
     <ClCompile Include="Audio.cpp" />
+    <ClCompile Include="basket.cpp" />
     <ClCompile Include="battle_ui.cpp" />
     <ClCompile Include="billboard.cpp" />
     <ClCompile Include="camera.cpp" />
@@ -306,6 +311,7 @@
     <ClCompile Include="food\FoodData.cpp" />
     <ClCompile Include="food\FoodFallback.cpp" />
     <ClCompile Include="food\HttpClient.cpp" />
+    <ClCompile Include="food\Ingredient.cpp" />
     <ClCompile Include="food\OpenAiApi.cpp" />
     <ClCompile Include="food_system.cpp" />
     <ClCompile Include="food_ui.cpp" />
@@ -323,6 +329,8 @@
     <ClCompile Include="game_time.cpp" />
     <ClCompile Include="grid.cpp" />
     <ClCompile Include="ground_wave.cpp" />
+    <ClCompile Include="ingredient_drop.cpp" />
+    <ClCompile Include="ingredient_icon.cpp" />
     <ClCompile Include="input_keyboard.cpp" />
     <ClCompile Include="input_mouse.cpp" />
     <ClCompile Include="input_xinput.cpp" />

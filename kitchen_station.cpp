@@ -18,6 +18,8 @@ LastUpdate : 2026/12/15
 #include "game_battle.h"
 #include "BattleRules.h"
 #include "cook_spot.h"
+#include "basket.h"
+#include "ingredient_drop.h"
 
 // --- Layout
 static constexpr float STATION_W = 480.0f;
@@ -122,7 +124,7 @@ void KitchenStation_Update(float real_delta_time)
 	g_NoteTimer -= real_delta_time;
 
 	g_ResultTimer -= real_delta_time;
-	const bool open = (mode != kInput_Explore) || g_ResultTimer > 0.0f;
+	const bool open = mode == kInput_Focus || mode == kInput_Cooking || g_ResultTimer > 0.0f;
 
 	const float step = real_delta_time / SLIDE_SECONDS;
 	g_Slide = std::clamp(g_Slide + (open ? step : -step), 0.0f, 1.0f);
@@ -260,6 +262,8 @@ void KitchenStation_Draw()
 	Canvas_Begin(LEFT, MARGIN);
 	DrawTicket();
 	DrawNote();
+	IngredientDrop_DrawLabels();
+	Basket_DrawText();
 
 	if (g_Slide <= 0.0f)
 	{

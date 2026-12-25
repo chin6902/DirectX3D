@@ -10,6 +10,9 @@ LastUpdate : 2026/11/30
 #include "camera.h"
 #include "shader_constant.h"
 #include "billboard.h"
+#include "config.h"
+
+using namespace DirectX;
 
 static Camera* g_pActive{ nullptr };
 
@@ -33,4 +36,18 @@ void CameraManager_Apply()
 
 	// billboards always face the camera you are looking through
 	Billboard_SetViewMatrix(g_pActive->GetViewMatrix());
+}
+
+bool CameraManager_WorldToScreen(const XMFLOAT3& position, float* x, float* y)
+{
+	if (!g_pActive) { return false; }
+
+	const XMVECTOR world = XMVectorSet(position.x, position.y, position.z, 1.0f);
+	const XMVECTOR clip = XMVector4Transform(world, g_pActive->GetViewMatrix() * g_pActive->GetProjectionMatrix());
+	const float w = XMVectorGetW(clip);
+	if (w <= 0.0f) { return false; }
+
+	*x = (XMVectorGetX(clip) / w * 0.5f + 0.5f) * SCREEN_WIDTH;
+	*y = (0.5f - XMVectorGetY(clip) / w * 0.5f) * SCREEN_HEIGHT;
+	return true;
 }

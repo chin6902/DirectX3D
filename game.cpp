@@ -7,6 +7,7 @@ LastUpdate : 2026/06/24
 
 ============================================================================*/
 #include "game.h"
+#include <algorithm>
 #include "input_keyboard.h"
 #include "input_mouse.h"
 #include "texture.h"
@@ -56,6 +57,9 @@ LastUpdate : 2026/06/24
 #include "game_time.h"
 #include "plate_rack.h"
 #include "cook_spot.h"
+#include "basket.h"
+#include "ingredient_drop.h"
+#include "ingredient_icon.h"
 
 #include "enemy_manager.h"
 #include "game_enemy.h"
@@ -82,6 +86,7 @@ static constexpr float END_HOLD_CLEAR = 2.00f;
 static bool g_RunStarted = false;
 
 static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
+static constexpr float INSPECT_ZOOM = 0.85f;
 static constexpr float MOUSE_LOOK_SPEED = 0.0025f;
 
 static State g_GameState = STATE_PLAYING;
@@ -129,7 +134,7 @@ void Game_Initialize()
 	GameObject_Initialize();
 
 	MeshField_Initialize(0.5f, 0.5f, 104, 104, STAGE_RADIUS + 1.0f);	
-	Grid_Initialize();
+	//Grid_Initialize();
 	GroundWave_Initialize();
 
 	Billboard_Initialize();
@@ -153,6 +158,9 @@ void Game_Initialize()
 	KitchenStation_Initialize();
 	CircleShadow_Initialize();
 	CookSpot_Initialize();
+	IngredientDrop_Initialize();
+	IngredientIcon_Initialize();
+	Basket_Initialize();
 	ServePopup_Initialize();
 
 	Light_Initialize();
@@ -194,6 +202,9 @@ void Game_Finalize()
 	GameExplosion_Finalize();
 	GamePlayerBullet_Finalize();
 
+	Basket_Finalize();
+	IngredientIcon_Finalize();
+	IngredientDrop_Finalize();
 	CookSpot_Finalize();
 	CircleShadow_Finalize();
 	Light_Finalize();
@@ -272,6 +283,7 @@ void Game_Update(float delta_time)
 		GamePlayerBullet_Update(world_dt);
 		Projectile_Update(world_dt);
 		Battle_Update(world_dt);
+		Basket_Update(delta_time);
 		PlateRack_Update();
 
 		// --- Player Update ---
@@ -280,6 +292,7 @@ void Game_Update(float delta_time)
 			GamePlayer_Update(world_dt);
 		}
 
+		IngredientDrop_Update(world_dt);
 		GroundWave_Update(world_dt);
 
 #ifdef _DEBUG
@@ -295,7 +308,13 @@ void Game_Update(float delta_time)
 		PotAttack_Update(world_dt);
 
 		// --- Camera ---
-		const bool exploring = (PlayerMode_Get() == kInput_Explore);
+		const bool inspecting = (PlayerMode_Get() == kInput_Inspect);
+		const bool exploring = (PlayerMode_Get() == kInput_Explore) || inspecting;
+
+		// Inspect: a little closer, over about 0.15 s
+		static float zoom = 1.0f;
+		zoom += ((inspecting ? INSPECT_ZOOM : 1.0f) - zoom) * std::min(delta_time * 12.0f, 1.0f);
+		PlayerCamera_Get().SetZoom(zoom);
 
 		if (PlayerMode_IsMouseLook() && !DebugMode_IsFreeCamera())
 		{
@@ -422,6 +441,7 @@ void Game_Draw()
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
 	CookSpot_Draw();
+	IngredientDrop_DrawDecals();
 	EnemyManager_DrawEffects();
 	PotAttack_DrawDecals();
 
@@ -432,6 +452,7 @@ void Game_Draw()
 
 	GamePlayerBullet_Draw();
 	GameExplosion_Draw();
+	IngredientDrop_DrawBillboards();
 	Projectile_Draw();
 
 	ShaderManager_Bind(kShader_Billboard);
@@ -447,6 +468,7 @@ void Game_Draw()
 	RenderTarget_End();
 	Sprite_Draw(g_SceneRT.texture_id, 0.0f, 0.0f, (float)SCREEN_WIDTH, (float)SCREEN_HEIGHT);
 
+	Basket_Draw();
 	PlateRack_Draw();
 
 	// --- text / sprites ---

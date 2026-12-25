@@ -29,7 +29,8 @@ void PlayerCamera::Update(float /*delta_time*/)
 	XMFLOAT3 target = m_Target;
 	target.y = TARGET_HEIGHT;
 
-	const float half_height = m_Length * tanf(XMConvertToRadians(GetFov()) * 0.5f);
+	const float length = m_Length * m_Zoom;
+	const float half_height = length * tanf(XMConvertToRadians(GetFov()) * 0.5f);
 	const float side = m_ScreenShift / (SCREEN_HEIGHT * 0.5f) * half_height;
 	const XMFLOAT3 right = GetGroundRight();
 	target.x += right.x * side;

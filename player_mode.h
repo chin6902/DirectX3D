@@ -14,6 +14,7 @@ enum InputMode
     kInput_Explore,
     kInput_Focus,
     kInput_Cooking,
+    kInput_Inspect,
     kInput_Max,
 };
 

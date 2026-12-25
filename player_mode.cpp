@@ -18,20 +18,23 @@ LastUpdate : 2026/12/08
 static constexpr float FOCUS_SECONDS = 15.0f;
 static constexpr float REFILL_SECONDS = 6.0f;
 static constexpr float FOCUS_MIN_START = 0.25f;
+static constexpr float INSPECT_COOLDOWN = 1.0f;
 
 static const float kModeTimeScale[kInput_Max] = {
 	1.0f,   // kInput_Explore
 	0.2f,   // kInput_Focus
 	1.0f,   // kInput_Cooking
+	0.25f,  // kInput_Inspect
 };
 
 static InputMode g_Mode = kInput_Explore;
 static float g_Gauge = 1.0f;
+static float g_InspectWait = 0.0f;
 static bool g_MouseLook = false;
 
 static void UpdateMouseMode()
 {
-	g_MouseLook = (g_Mode == kInput_Explore) && !InputKeyboard_IsPress(KK_LEFTALT);
+	g_MouseLook = (g_Mode == kInput_Explore || g_Mode == kInput_Inspect) && !InputKeyboard_IsPress(KK_LEFTALT);
 
 	if (g_MouseLook != InputMouse_IsRelative())
 	{
@@ -48,6 +51,7 @@ static void SetMode(InputMode mode)
 void PlayerMode_Initialize()
 {
 	g_Gauge = 1.0f;
+	g_InspectWait = 0.0f;
 	g_MouseLook = false;
 	SetMode(kInput_Explore);
 }
@@ -78,6 +82,18 @@ void PlayerMode_Update(float real_delta_time)
 		{
 			SetMode(kInput_Focus);
 			FoodUI_Open();
+		}
+		g_InspectWait -= real_delta_time;
+		if (InputMouse_IsPress(MOUSE_BUTTON_RIGHT) && g_InspectWait <= 0.0f)
+		{
+			SetMode(kInput_Inspect);
+		}
+		break;
+	case kInput_Inspect:
+		if (!InputMouse_IsPress(MOUSE_BUTTON_RIGHT))
+		{
+			g_InspectWait = INSPECT_COOLDOWN;
+			SetMode(kInput_Explore);
 		}
 		break;
 	case kInput_Focus:

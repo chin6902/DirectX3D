@@ -27,13 +27,15 @@ public:
 	void Tilt(float rotation_angle);
 
 	void SetScreenShift(float pixels) { m_ScreenShift = pixels; }
+	void SetZoom(float zoom) { m_Zoom = zoom; }
 
 private:
 	DirectX::XMFLOAT3 m_Target{};
-	float m_Length{ 9.0f };    // distance from the target
-	float m_AngleX{ 0.0f };    // looking down
-	float m_AngleY{ 0.0f };    // orbit around the target
-	float m_ScreenShift{ 0.0f };   // pixels, see SetScreenShift
+	float m_Length{ 9.0f };			// distance from the target
+	float m_AngleX{ 0.0f };			// looking down
+	float m_AngleY{ 0.0f };			// orbit around the target
+	float m_ScreenShift{ 0.0f };    // pixels, see SetScreenShift
+	float m_Zoom{ 1.0f };
 };
 
 PlayerCamera& PlayerCamera_Get();
