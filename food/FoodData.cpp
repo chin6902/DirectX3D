@@ -31,7 +31,8 @@ const vector<string>& IngredientTags()
     {
         "garlic", "onion", "egg", "cheese", "milk", "rice",
         "noodles", "bread", "pork", "beef", "chicken", "seafood",
-        "tofu", "tomato", "potato", "chili", "fruit", "chocolate"
+        "tofu", "tomato", "potato", "chili", "fruit", "chocolate",
+        "meat","vegetable"
     };
     return tags;
 }
@@ -149,6 +150,9 @@ void SanitizeFood(FoodData& f)
 
     f.name = CutUtf8(f.name, 60);
     f.reason = CutUtf8(f.reason, 120);
+	f.nameJa = CutUtf8(f.nameJa, 60);
+	f.description = CutUtf8(f.description, 160);
+	f.harmony = ClampInt(f.harmony, 0, 20);
 
     if (!Contains(FoodKinds(), f.kind) && f.kind != "offline")
     {
@@ -247,6 +251,9 @@ json FoodToJson(const FoodData& f)
 	j["cook_method"] = f.cookMethod; 
     j["shape"] = f.shape;
     j["texture"] = f.texturePath;
+    j["name_ja"] = f.nameJa;
+    j["description"] = f.description;
+    j["harmony"] = f.harmony;
     return j;
 }
 
@@ -274,6 +281,9 @@ bool FoodFromJson(const json& j, FoodData& out)
         out.texturePath = j.value("texture", "");
         out.cuisine = j.value("cuisine", "other");
         out.cookMethod = j.value("cook_method", "fry");
+        out.nameJa = j.value("name_ja", "");
+        out.description = j.value("description", "");
+        out.harmony = j.value("harmony", 10);
 
         out.ingredients.clear();
         if (j.contains("ingredients") && j["ingredients"].is_array())
@@ -298,13 +308,13 @@ bool FoodFromJson(const json& j, FoodData& out)
 
 const char* RefusalReason(const FoodData& f)
 {
-    if (f.kind == "drink")       return "That's a drink. Serve a dish!";
-    if (f.kind == "invented")    return "Nobody makes that. Name a real dish.";
-    if (f.kind == "multiple")    return "One dish at a time!";
-    if (f.kind == "extra_words") return "No hype words. Describe the recipe instead!";
+    if (f.kind == "drink")       return "That's a drink. Type an ingredient!";
+    if (f.kind == "invented")    return "No such thing. Try a real or a mythical ingredient.";
+    if (f.kind == "multiple")    return "One ingredient at a time!";
+    if (f.kind == "extra_words") return "No hype words. Just the ingredient!";
     if (f.kind == "not_food")    return "That's not food!";
-    if (f.kind == "offline")     return "The AI chef can't be reached. Try a famous dish.";
-    return "";                   
+    if (f.kind == "offline")     return "The AI chef can't be reached.";
+    return "";
 }
 
 const char* SourceName(FoodSource s)

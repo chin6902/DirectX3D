@@ -23,7 +23,7 @@ void AIService::Start(const string& cachePath, const string& fallbackPath, const
     m_apiKey = LoadApiKey(apiKeyPath);      // before the thread starts: no lock needed
 
     m_running = true;
-    m_worker  = thread(&AIService::WorkerLoop, this);
+    m_worker = thread(&AIService::WorkerLoop, this);
 }
 
 void AIService::Stop()
@@ -69,7 +69,36 @@ int AIService::Request(const string& word)
     // 2) Miss: give the job to the worker.
     {
         lock_guard<mutex> lock(m_mutex);
-        m_jobs.push_back({ id, word, key });
+        m_jobs.push_back({ id, word, key,{} });
+    }
+    m_pending++;
+    m_cv.notify_one();
+    return id;
+}
+
+int AIService::RequestDish(const vector<Ingredient>& items)
+{
+    if (items.empty() || items.size() > kMaxRecipe)
+    {
+        return -1;
+    }
+
+    const string key = RecipeKey(items);
+    const string word = RecipeNames(items);
+    const int id = m_nextId++;
+
+    // The same ingredients were cooked before: the same dish, at once
+    FoodData cached;
+    if (m_cache.Find(key, cached))
+    {
+        FinishDish(cached, items);
+        m_ready.push_back({ id, word, cached, "" });
+        return id;
+    }
+
+    {
+        lock_guard<mutex> lock(m_mutex);
+        m_jobs.push_back({ id, word, key, items });
     }
     m_pending++;
     m_cv.notify_one();
@@ -99,15 +128,28 @@ bool AIService::PollResult(FoodResult& out)
     }
     m_pending--;
 
-    out.id    = r.id;
-    out.word  = r.word;
+    out.id = r.id;
+    out.word = r.word;
     out.error = r.error;
 
-    if (r.ok)
+    if (!r.items.empty())
+    {
+        if (r.ok)
+        {
+            m_cache.AddRecipe(r.key, r.food);   // saved as the AI said it, before our rules
+            out.food = r.food;
+            FinishDish(out.food, r.items);
+        }
+        else
+        {
+            out.food = MakeOfflineDish(r.items);    // NOT cached: online, the AI gets to name it
+        }
+    }
+    else if (r.ok)
     {
         // Real AI answer: save it (non-foods too, so "chair" never costs again).
         m_cache.Add(r.key, r.food);
-        
+
         if (!m_cache.Find(r.key, out.food))
         {
             out.food = r.food;
@@ -147,10 +189,11 @@ void AIService::WorkerLoop()
         }   // unlock before the slow call, or the game would freeze in Request()
 
         Response r;
-        r.id   = job.id;
+        r.id = job.id;
         r.word = job.word;
-        r.key  = job.key;
-        r.ok   = CallBackend(job.word, r.food, r.error);
+        r.key = job.key;
+        r.items = job.items;
+        r.ok = CallBackend(job, r.food, r.error);
 
         {
             lock_guard<mutex> lock(m_mutex);
@@ -159,7 +202,7 @@ void AIService::WorkerLoop()
     }
 }
 
-bool AIService::CallBackend(const string& word, FoodData& out, string& error)
+bool AIService::CallBackend(const Job& job, FoodData& out, string& error)
 {
     if (m_offline)
     {
@@ -174,7 +217,8 @@ bool AIService::CallBackend(const string& word, FoodData& out, string& error)
         return false;
     }
 
-    string  body = BuildOpenAiRequestBody(word);
+    const bool cooking = !job.items.empty();
+    string  body = cooking ? BuildDishRequestBody(job.items) : BuildOpenAiRequestBody(job.word);
     wstring headers = BuildOpenAiHeaders(m_apiKey);
 
     HttpResult http = HttpPostJson(kOpenAiHost, kOpenAiPath, headers, body, 15000);
@@ -189,5 +233,5 @@ bool AIService::CallBackend(const string& word, FoodData& out, string& error)
         return false;
     }
 
-    return ParseOpenAiResponse(http.body, out, error);
+    return cooking ? ParseDishResponse(http.body, out, error) : ParseOpenAiResponse(http.body, out, error);
 }

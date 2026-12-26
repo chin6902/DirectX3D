@@ -8,6 +8,7 @@
 // Nothing else in the game knows which AI company is used.
 // ============================================================
 #include "FoodData.h"
+#include "DishMaker.h"
 
 // Where the request goes and how we log in (used by the HTTP call).
 extern const wchar_t* kOpenAiHost;      // api.openai.com
@@ -16,3 +17,6 @@ wstring BuildOpenAiHeaders(const string& apiKey);
 
 string BuildOpenAiRequestBody(const string& word);
 bool   ParseOpenAiResponse(const string& body, FoodData& out, string& error);
+
+string BuildDishRequestBody(const vector<Ingredient>& items);
+bool   ParseDishResponse(const string& body, FoodData& out, string& error);

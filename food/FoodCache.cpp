@@ -2,7 +2,7 @@
 #include <fstream>
 #include <filesystem>
 
-static const int kCacheVersion = 9;
+static const int kCacheVersion = 10;
 
 void FoodCache::Load(const string& path)
 {
@@ -90,6 +90,13 @@ void FoodCache::Add(const string& key, const FoodData& food)
 
     m_aliases[key] = { id, food.name };
 
+    Save();
+}
+
+void FoodCache::AddRecipe(const string& key, const FoodData& food)
+{
+    m_foods[key] = food;
+    m_aliases[key] = { key, food.name };
     Save();
 }
 

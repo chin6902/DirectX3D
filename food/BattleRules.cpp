@@ -12,11 +12,11 @@ LastUpdate : 2026/12/09
 #include <algorithm>
 
 static const float kWrongCuisineScale = 0.5f;
-static const float kCritical = 2.0f;						
-static const float kPartialShare = 0.7f;		
-static const float kPartialDamage = 0.5f;		
+static const float kCritical = 2.0f;
+static const float kPartialShare = 0.7f;
+static const float kPartialDamage = 0.5f;
 
-static const float kCreativity[] = { 1.2f, 0.8f, 0.6f }; 
+static const float kCreativity[] = { 1.2f, 0.8f, 0.6f };
 
 struct Tier
 {
@@ -34,9 +34,9 @@ static const Tier kTiers[] =
 static const OpeningRow kOpenings[kOpening_Max] =
 {
 	//popup               multiplier  maxScale
-	{ "",                 1.0f,       4.0f },	
+	{ "",                 1.0f,       4.0f },
 	{ "REST x1.5",        1.5f,       4.0f },
-	{ "CHANCE TIME! x2",  2.0f,       6.0f },	
+	{ "CHANCE TIME! x2",  2.0f,       6.0f },
 };
 
 const OpeningRow& GetOpening(int kind)
@@ -59,17 +59,17 @@ static const CookRow kCookRows[kCook_Max]
 
 static const Order kOrders[] =
 {
-    // sweet salty sour spicy   ingredient   cuisine             seconds damage attack
-	{ {  0,   0,    0,   3 },   "",          "",                 90.0f, 10.0f, 1.0f },
-    { {  5,   0,    0,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
-    { {  0,   5,    5,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
-    { {  0,   0,    0,   7 },   "",          "",                 60.0f, 10.0f, 1.0f },
-    { {  0,   8,    0,   0 },   "noodles",   "",                 60.0f, 10.0f, 1.0f },
-    { { 10,   0,    3,   0 },   "",          "",                 60.0f, 10.0f, 1.0f },
-    { {  0,   0,    0,   7 },   "",          "chinese",          60.0f, 15.0f, 1.0f },
-    { {  8,   0,    0,   0 },   "",          "japanese",         60.0f, 15.0f, 1.0f },
-    { {  0,   0,    0,  12 },   "seafood",   "southeast_asian",  70.0f, 15.0f, 1.0f },
-    { {  0,   5,    5,   5 },   "garlic",    "",                 90.0f, 15.0f, 1.0f },
+	// sweet salty sour spicy   ingr. cuisine  seconds damage attack  shown
+	{ { 0,   0,    0,   3 },   "",   "",      90.0f,  10.0f, 1.0f,  TASTE_SPICY },		// tutorial: nothing hidden
+	{ { 4,   0,    0,   0 },   "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SWEET },
+	{ { 0,   3,    3,   0 },   "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SOUR },		// 1 hidden
+	{ { 3,   0,    0,   3 },   "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SPICY },
+	{ { 0,   4,    0,   5 },   "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SALTY },
+	{ { 3,   0,    5,   0 },   "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SOUR },
+	{ { 3,   3,    0,   3 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SALTY },		// 2 hidden
+	{ { 0,   3,    3,   3 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SPICY },
+	{ { 3,   3,    3,   0 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SWEET },
+	{ { 0,   3,    4,   3 },   "",   "",      90.0f,  20.0f, 1.0f,  TASTE_SOUR },
 };
 
 static const int kOrderCount = sizeof(kOrders) / sizeof(kOrders[0]);
@@ -99,7 +99,7 @@ const char* TasteName(int taste)
 
 int OrderCount()
 {
-    return kOrderCount;
+	return kOrderCount;
 }
 
 const Order& GetOrder(int index)
@@ -152,10 +152,10 @@ int StrongestTaste(const FoodData& food)
 
 Taste TasteOf(const FoodData& food)
 {
-    Taste t;
-	t.value[TASTE_SWEET] = food.sweet; 
-	t.value[TASTE_SALTY] = food.salty; 
-	t.value[TASTE_SOUR] = food.sour; 
+	Taste t;
+	t.value[TASTE_SWEET] = food.sweet;
+	t.value[TASTE_SALTY] = food.salty;
+	t.value[TASTE_SOUR] = food.sour;
 	t.value[TASTE_SPICY] = food.spicy;
 
 	return t;
@@ -163,18 +163,18 @@ Taste TasteOf(const FoodData& food)
 
 Taste AddTaste(const FoodData* foods[], int count)
 {
-    Taste total;
+	Taste total;
 
-    for(int i = 0; i < count; i++)
-    {
-        Taste t = TasteOf(*foods[i]);
-        for(int j = 0; j < TASTE_COUNT; j++)
-        {
-            total.value[j] += t.value[j];
-        }
-    }
+	for (int i = 0; i < count; i++)
+	{
+		Taste t = TasteOf(*foods[i]);
+		for (int j = 0; j < TASTE_COUNT; j++)
+		{
+			total.value[j] += t.value[j];
+		}
+	}
 
-    return total;
+	return total;
 }
 
 float TierMultiplier(const string& kind)
@@ -198,7 +198,7 @@ float CreativityMultiplier(int timesServed)
 
 ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, int opening)
 {
-    ServeResult r;
+	ServeResult r;
 
 	if (count < 1 || count > MAX_SERVE)
 	{
@@ -250,7 +250,7 @@ ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, i
 	{
 		const ServeFood& f = foods[i];
 		sum += TierMultiplier(f.food->kind) * CreativityMultiplier(f.timesServed) * CookMultiplier(f.quality);
-		
+
 		if (f.food->kind == "signature") r.signature = true;
 		if (f.timesServed == 0) r.firstTime = true;
 		if (f.quality == kCook_Perfect) r.perfect = true;
@@ -275,9 +275,70 @@ ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, i
 	return r;
 }
 
+ServeResult JudgeDish(const Order& order, const FoodData& dish, CookQuality quality, int opening)
+{
+	ServeResult r;
+	r.total = TasteOf(dish);
+	for (int i = 0; i < TASTE_COUNT; i++)
+	{
+		r.tasteOK[i] = (r.total.value[i] >= order.need.value[i]);
+	}
+
+	r.met = !dish.bad && Reaches(r.total, order.need, 1.0f);
+	r.partial = !dish.bad && !r.met && Reaches(r.total, order.need, kPartialShare);
+	if (!r.met && !r.partial)
+	{
+		return r;
+	}
+
+	const OpeningRow& open = GetOpening(opening);
+	r.opening = (open.multiplier != 1.0f) ? opening : kOpening_None;
+	r.perfect = (quality == kCook_Perfect);
+	r.damage = order.damage * CookMultiplier(quality) * (r.met ? 1.0f : kPartialDamage) * open.multiplier;
+	return r;
+}
+
+string DishMessage(const Order& order, const FoodData& dish, const ServeResult& result, const bool known[TASTE_COUNT])
+{
+	char buf[256];
+	if (result.met || result.partial)
+	{
+		snprintf(buf, sizeof(buf), "%s %d damage", result.met ? "Hit!" : "Almost! Half damage:", (int)(result.damage + 0.5f));
+		return buf;
+	}
+	if (dish.bad)
+	{
+		return "Yuck! " + dish.reason;
+	}
+
+	string text = "Missed!";
+	bool hidden = false;
+	for (int k = 0; k < TASTE_COUNT; k++)
+	{
+		if (result.tasteOK[k])
+		{
+			continue;
+		}
+		if (known[k])
+		{
+			snprintf(buf, sizeof(buf), "  %s %d / %d", TasteName(k), result.total.value[k], order.need.value[k]);
+			text += buf;
+		}
+		else
+		{
+			hidden = true;
+		}
+	}
+	if (hidden)
+	{
+		text += "  A hidden taste is missing.";
+	}
+	return text;
+}
+
 string ServeMessage(const Order& order, const ServeResult& result, const ServeFood foods[], int count)
 {
-    char buf[256];
+	char buf[256];
 
 	if (count < 1)
 	{
@@ -305,20 +366,20 @@ string ServeMessage(const Order& order, const ServeResult& result, const ServeFo
 		return text;
 	}
 
-    string text = "Missed!";
-    for (int k = 0; k < TASTE_COUNT; k++)
-    {
-        if (!result.tasteOK[k])
-        {
-            snprintf(buf, sizeof(buf), "  %s %d / %d", TasteName(k),
-                result.total.value[k], order.need.value[k]);
-            text += buf;
-        }
-    }
-    if (!result.ingredientOK)
-    {
-        snprintf(buf, sizeof(buf), "  Needs %s: AI says none of these has it.", order.ingredient);
-        text += buf;
-    }
-    return text;
+	string text = "Missed!";
+	for (int k = 0; k < TASTE_COUNT; k++)
+	{
+		if (!result.tasteOK[k])
+		{
+			snprintf(buf, sizeof(buf), "  %s %d / %d", TasteName(k),
+				result.total.value[k], order.need.value[k]);
+			text += buf;
+		}
+	}
+	if (!result.ingredientOK)
+	{
+		snprintf(buf, sizeof(buf), "  Needs %s: AI says none of these has it.", order.ingredient);
+		text += buf;
+	}
+	return text;
 }

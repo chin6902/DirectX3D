@@ -149,6 +149,21 @@ int FoodSystem_Request(const char* word)
 	return id;
 }
 
+int FoodSystem_RequestDish(const vector<Ingredient>& items)
+{
+	if (!g_Started)
+	{
+		return FOOD_REQUEST_REJECTED;
+	}
+	const int id = g_AI.RequestDish(items);
+	if (id < 0)
+	{
+		return FOOD_REQUEST_REJECTED;
+	}
+	g_Pending.push_back({ id, RecipeNames(items), RecipeKey(items) });
+	return id;
+}
+
 bool FoodSystem_IsBusy()
 {
 	return !g_Pending.empty();
@@ -182,4 +197,16 @@ const FoodResult& FoodSystem_GetResult(int index)
 		return empty;
 	}
 	return g_Results[index];
+}
+
+const FoodResult* FoodSystem_FindResult(int id)
+{
+	for (const FoodResult& r : g_Results)
+	{
+		if (r.id == id)
+		{
+			return &r;
+		}
+	}
+	return nullptr;
 }

@@ -44,6 +44,11 @@ struct FoodData
     string         shape  = "plate";
     string         texturePath;          
     FoodSource     source = FoodSource::Rejected;
+    string         nameJa;
+	string         description;
+    int            harmony = 10;
+	bool           bad = false;
+    vector<int>    icons;
 };
 
 

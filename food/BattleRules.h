@@ -58,6 +58,7 @@ struct Order
 	float		seconds = 45.0f;
 	float		damage = 10.0f;
 	float		attack = 1.0f;
+	int		    shown = TASTE_SWEET;
 };
 
 struct ServeFood
@@ -101,8 +102,10 @@ float TierMultiplier(const string& kind); // ingredient 0.5, dish 1.0, signature
 float CreativityMultiplier(int timesServed); // 1st time 1.2, 2nd time 0.8, 3rd time 0.6
 
 ServeResult JudgeServe(const Order& order, const ServeFood foods[], int count, int opening = kOpening_None);
+ServeResult JudgeDish(const Order& order, const FoodData& dish, CookQuality quality, int opening = kOpening_None);
 
 string ServeMessage(const Order& order, const ServeResult& result, const ServeFood foods[], int count);
+string DishMessage(const Order& order, const FoodData& dish, const ServeResult& result, const bool known[TASTE_COUNT]);
 
 const OpeningRow& GetOpening(int kind);               
 

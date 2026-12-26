@@ -28,6 +28,7 @@
 #include "FoodData.h"
 #include "FoodCache.h"
 #include "FoodFallback.h"
+#include "DishMaker.h"
 
 struct FoodResult
 {
@@ -46,6 +47,7 @@ public:
     void Stop();
 
     int  Request(const string& word);   // returns request id, or -1 if rejected
+    int  RequestDish(const vector<Ingredient>& items);      // the same, for a basket of ingredients
     bool PollResult(FoodResult& out);   // call every frame until it returns false
     int  PendingCount() const { return m_pending; }
 
@@ -58,6 +60,7 @@ private:
         int    id;
         string word;
         string key;
+        vector<Ingredient> items;   // empty: judge the word. Filled: make a dish
     };
     struct Response     // raw result from the worker
     {
@@ -67,10 +70,11 @@ private:
         bool     ok;
         FoodData food;
         string   error;
+        vector<Ingredient> items;
     };
 
     void WorkerLoop();
-    bool CallBackend(const string& word, FoodData& out, string& error);   // worker thread
+    bool CallBackend(const Job& job, FoodData& out, string& error);   // worker thread
 
     // shared between threads -> only touch while holding m_mutex
     mutex              m_mutex;
@@ -79,9 +83,9 @@ private:
     deque<Response>    m_responses;
 
     // simple flags, atomic is enough
-    atomic<bool> m_running { false };
-    atomic<bool> m_offline { false };
-    atomic<int>  m_pending { 0 };
+    atomic<bool> m_running{ false };
+    atomic<bool> m_offline{ false };
+    atomic<int>  m_pending{ 0 };
 
     // main thread only
     thread             m_worker;

@@ -17,6 +17,7 @@ public:
     void Load(const string& path);
     bool Find(const string& key, FoodData& out) const;
     void Add(const string& key, const FoodData& food);
+    void AddRecipe(const string& key, const FoodData& food);
     size_t Count() const { return m_foods.size(); }
 	size_t AliasCount() const { return m_aliases.size(); }
 

@@ -149,7 +149,7 @@ static void TestTiers()
     Check("hype words are refused", !hype.isFood);
     Check("a refused word has no stats", hype.spicy == 0 && hype.baseSpicy == 0);
     Check("a refused word has no canonical", hype.canonical.empty());
-    Check("hype words have their own message", string(RefusalReason(hype)) == "No hype words. Describe the recipe instead!");
+    Check("hype words have their own message", string(RefusalReason(hype)) == "No hype words. Just the ingredient!");
 
     FoodData noName = Raw("dish", "", 0, 6, 0, 0, 0, 6, 0, 0);
     noName.name = "Miso Soup";

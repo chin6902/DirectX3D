@@ -351,6 +351,9 @@
     <ClInclude Include="basket.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="food\DishMaker.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -648,6 +651,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="basket.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="food\DishMaker.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
