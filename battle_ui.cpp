@@ -18,7 +18,6 @@ LastUpdate : 2026/12/01
 #include "enemy_manager.h"
 #include "game_enemy.h"
 #include "player_mode.h"
-#include "plate_rack.h"
 
 static bool g_Visible = false;
 
@@ -93,7 +92,7 @@ static void DrawOrder()
 
 static void DrawInventory()
 {
-	ImGui::Text("Plates (keys 1-%d select, F serves, up to %d):", INVENTORY_SIZE, MAX_SERVE);
+	ImGui::Text("Dishes (F serves the first, Tab throws it away):");
 
 	for (int i = 0; i < INVENTORY_SIZE; i++)
 	{
@@ -104,58 +103,27 @@ static void DrawInventory()
 		}
 
 		const FoodData& f = Battle_GetSlot(i);
-		ImGui::Text("%s %d  %s", PlateRack_IsSelected(i) ? ">" : " ", i + 1, f.name.c_str());
+		ImGui::Text("%s %d  %s", i == 0 ? ">" : " ", i + 1, f.name.c_str());
 		ImGui::SameLine();
 		ImGui::TextDisabled("[%s, %s]  sweet %d  salty %d  sour %d  spicy %d",
 			f.kind.c_str(), CookQualityName(Battle_GetSlotQuality(i)), f.sweet, f.salty, f.sour, f.spicy);
 	}
 }
 
-static void DrawSelectedTotal(const FoodData* foods[], const int slots[], int count)
-{
-	const Order& order = Battle_GetOrder();
-	Taste total = AddTaste(foods, count);
-
-	ImGui::Text("Selected:");
-	for (int k = 0; k < TASTE_COUNT; k++)
-	{
-		if (order.need.value[k] == 0)
-		{
-			continue;
-		}
-		bool reached = total.value[k] >= order.need.value[k];
-
-		ImGui::SameLine();
-		ImGui::TextColored(reached ? COLOR_OK : COLOR_LOW, " %s %d / %d",
-			TasteName(k), total.value[k], order.need.value[k]);
-	}
-	if (count > 0)
-	{
-		const ServeResult r = Battle_PreviewServe(slots, count);
-		ImGui::SameLine();
-		ImGui::TextDisabled("  -> %s %.1f", r.met ? (r.critical ? "critical" : "hit") : (r.partial ? "partial" : "miss"), r.damage);
-	}
-}
-
+// What the front dish would do right now
 static void DrawServe()
 {
-	int slots[MAX_SERVE];
-	const int count = PlateRack_GetSelected(slots);
-
-	const FoodData* foods[MAX_SERVE];
-	for (int i = 0; i < count; i++)
+	if (!Battle_IsSlotUsed(0))
 	{
-		foods[i] = &Battle_GetSlot(slots[i]);
+		ImGui::TextDisabled("Nothing to serve");
+		return;
 	}
+	const ServeResult r = Battle_PreviewFront();
+	ImGui::TextColored(r.met ? COLOR_OK : COLOR_LOW, "%s  %.1f damage", r.met ? "hit" : (r.partial ? "almost" : "miss"), r.damage);
 
-	DrawSelectedTotal(foods, slots, count);
-
-	ImGui::BeginDisabled(count == 0 || Battle_IsServing());
-	if (ImGui::Button("Serve (F)", ImVec2(ImGui::GetFontSize() * 8.0f, 0.0f)))
-	{
-		PlateRack_Serve();
-	}
-	ImGui::EndDisabled();
+	const FoodData& f = Battle_GetSlot(0);
+	ImGui::TextWrapped("harmony %d: %s", f.harmony, f.reason.c_str());
+	ImGui::TextWrapped("%s  %s", f.nameJa.c_str(), f.description.c_str());
 }
 
 void BattleUI_Draw()

@@ -56,7 +56,6 @@ LastUpdate : 2026/06/24
 #include "game_battle.h"
 #include "game_time.h"
 #include "plate_rack.h"
-#include "cook_spot.h"
 #include "basket.h"
 #include "ingredient_drop.h"
 #include "ingredient_icon.h"
@@ -157,7 +156,6 @@ void Game_Initialize()
 	PlateRack_Initialize();
 	KitchenStation_Initialize();
 	CircleShadow_Initialize();
-	CookSpot_Initialize();
 	IngredientDrop_Initialize();
 	IngredientIcon_Initialize();
 	Basket_Initialize();
@@ -205,7 +203,6 @@ void Game_Finalize()
 	Basket_Finalize();
 	IngredientIcon_Finalize();
 	IngredientDrop_Finalize();
-	CookSpot_Finalize();
 	CircleShadow_Finalize();
 	Light_Finalize();
 	Billboard_Finalize();
@@ -270,7 +267,6 @@ void Game_Update(float delta_time)
 
 		PlayerMode_Update(delta_time);
 		KitchenStation_Update(delta_time);
-		CookSpot_Update(delta_time);
 		ServePopup_Update(delta_time);
 		const float world_dt = GameTime_Scale(delta_time);
 
@@ -440,7 +436,6 @@ void Game_Draw()
 	GamePlayer_Draw();
 	ShaderConstant_Get3D().SetRimStrength(0.0f);
 
-	CookSpot_Draw();
 	IngredientDrop_DrawDecals();
 	EnemyManager_DrawEffects();
 	PotAttack_DrawDecals();

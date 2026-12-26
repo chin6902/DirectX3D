@@ -1,4 +1,5 @@
 #include "OpenAiApi.h"
+#include "FoodFallback.h"       // HashString
 
 const wchar_t* kOpenAiHost = L"api.openai.com";
 const wchar_t* kOpenAiPath = L"/v1/chat/completions";
@@ -293,15 +294,22 @@ static const char* kDishRules =
 "You are the head chef in a cartoon food battle game. You get 1 to 5 "
 "ingredients. Some are mythical (dragon meat, phoenix egg): in this world "
 "they are normal food. Invent ONE dish that uses all of them. "
-"name is a short, fun, appetizing English name of at most 4 words that "
-"mentions the most important ingredient ('Dragon Chili Hotpot'). "
-"name_ja is the same name in natural Japanese. "
+"name is a short, fun English name that sounds natural to an English "
+"speaker. At most 3 words and 22 characters. It ends in a normal food word "
+"(Skewers, Omelet, Stew). "
+"food word (Skewers, Omelet, Stew). "
+"name_ja is its own Japanese name, not a translation. At most 14 characters. "
+"It ends in a common Japanese dish word that fits cook_method. Use only easy "
+"everyday kanji that a 10-year-old can read. "
+"The style of both names is given at the very end. Its example names only "
+"show the style: do not copy their words. "
 "description is one short English sentence, at most 14 words, about how it "
 "looks or tastes. "
 "cook_method is how you mainly cook it: fry (pan, wok, deep-fry), boil "
 "(cooked in water and drained, noodles), stew (soups, curries, hot pots), "
 "grill (fire, skewers, steak), bake (oven), raw (no cooking). Choose the one "
-"that fits these ingredients best. "
+"that fits these ingredients best. If two fit equally well, do not choose "
+"fry. "
 "harmony is an integer from 0 to 10 for how well the ingredients taste "
 "together, judged by an honest chef. 10 = a perfect classic match, 7 = "
 "good, 5 = strange but people would eat it, 3 = most people would leave it, "
@@ -328,8 +336,40 @@ static const HarmonyExample kHarmonyExamples[] =
     { "potato, sugar",                           6 },
     { "tofu, honey, chili, vinegar",             4 },
     { "durian, wasabi",                          3 },
-    { "shrimp, sugar, umeboshi, garlic, honey",  2 },
+    { "fish, moon honey, wasabi, sugar",         2 },
 };
+
+// The AI forgets every dish after its answer, so it can't mix the styles itself. We choose.
+static const char* kStyleCozy =
+"Style: a family restaurant menu, cozy and tasty. Start with a soft word for "
+"how it feels to eat or how it looks, in hiragana or katakana. At most one "
+"ingredient word. Like \"ほくほくトマト煮込み\", \"ふわとろ月見オムレツ\", "
+"\"ザクザクえび天\". English: \"Fluffy Moon Omelet\", \"Cozy Tomato Stew\".";
+static const char* kStylePlain =
+"Style: simple and honest, like a lunch shop. One or two main ingredients in "
+"their short everyday Japanese form plus the dish word, not English words in "
+"katakana. Like \"豚キムチ丼\", \"牛トマト煮込み\", \"えび塩焼きそば\". "
+"English: \"Pork Kimchi Bowl\", \"Salted Shrimp Noodles\".";
+static const char* kStyleCool =
+"Style: the legendary special of the house. One strong, simple image that a "
+"child knows (fire, thunder, a king, a volcano, the moon) plus the dish word. "
+"At most 4 kanji. Like \"ドラゴン火山ステーキ\", \"王さまの黄金オムレツ\", "
+"\"かみなり天ぷら\". English: \"Volcano Dragon Steak\", \"Thunder Tempura\".";
+
+static const int kPlainPercent = 30;       // the rest is cozy
+
+// Legendary ingredient -> cool. Otherwise the recipe decides: the same recipe keeps its style.
+static const char* PickNameStyle(const vector<Ingredient>& items)
+{
+    for (const Ingredient& item : items)
+    {
+        if (item.rarity == kRarity_Legendary)
+        {
+            return kStyleCool;
+        }
+    }
+    return (int)(HashString(RecipeKey(items)) % 100) < kPlainPercent ? kStylePlain : kStyleCozy;
+}
 
 string BuildDishRequestBody(const vector<Ingredient>& items)
 {
@@ -338,6 +378,7 @@ string BuildDishRequestBody(const vector<Ingredient>& items)
     {
         rules += string(e.items) + " = " + to_string(e.harmony) + "; ";
     }
+    rules += PickNameStyle(items);
 
     json props;
     props["name"] = { { "type", "string" } };

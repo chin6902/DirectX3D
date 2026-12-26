@@ -14,11 +14,12 @@ LastUpdate : 2026/12/08
 #include "input_mouse.h"
 #include "food_ui.h"
 #include "cooking.h"
+#include "basket.h"
 
 static constexpr float FOCUS_SECONDS = 15.0f;
 static constexpr float REFILL_SECONDS = 6.0f;
 static constexpr float FOCUS_MIN_START = 0.25f;
-static constexpr float INSPECT_COOLDOWN = 1.0f;
+static constexpr float INSPECT_COOLDOWN = 1.0f;		// between two holds
 
 static const float kModeTimeScale[kInput_Max] = {
 	1.0f,   // kInput_Explore
@@ -29,8 +30,8 @@ static const float kModeTimeScale[kInput_Max] = {
 
 static InputMode g_Mode = kInput_Explore;
 static float g_Gauge = 1.0f;
-static float g_InspectWait = 0.0f;
 static bool g_MouseLook = false;
+static float g_InspectWait = 0.0f;
 
 static void UpdateMouseMode()
 {
@@ -51,8 +52,8 @@ static void SetMode(InputMode mode)
 void PlayerMode_Initialize()
 {
 	g_Gauge = 1.0f;
-	g_InspectWait = 0.0f;
 	g_MouseLook = false;
+	g_InspectWait = 0.0f;
 	SetMode(kInput_Explore);
 }
 
@@ -70,7 +71,7 @@ void PlayerMode_Update(float real_delta_time)
 	case kInput_Explore:
 		g_Gauge = std::min(1.0f, g_Gauge + real_delta_time / REFILL_SECONDS);
 
-		// A dish was sent: the player runs to the stove in Explore, cooking starts there.
+		// Waiting for the AI: the player keeps moving. When the answer is here, the minigame starts.
 		Cooking_Update(real_delta_time);
 		if (Cooking_IsCooking())
 		{
@@ -82,7 +83,9 @@ void PlayerMode_Update(float real_delta_time)
 		{
 			SetMode(kInput_Focus);
 			FoodUI_Open();
+			break;
 		}
+
 		g_InspectWait -= real_delta_time;
 		if (InputMouse_IsPress(MOUSE_BUTTON_RIGHT) && g_InspectWait <= 0.0f)
 		{
@@ -90,6 +93,7 @@ void PlayerMode_Update(float real_delta_time)
 		}
 		break;
 	case kInput_Inspect:
+		// A finished answer waits until you let go, so the minigame never jumps in
 		if (!InputMouse_IsPress(MOUSE_BUTTON_RIGHT))
 		{
 			g_InspectWait = INSPECT_COOLDOWN;
@@ -110,7 +114,7 @@ void PlayerMode_Update(float real_delta_time)
 			const int id = FoodUI_TakeSentId();
 			if (id >= 0)
 			{
-				Cooking_Start(id);
+				Basket_WaitForTyped(id);
 			}
 			SetMode(kInput_Explore);
 		}
@@ -141,7 +145,7 @@ float PlayerMode_GetFocusGauge()
 
 bool PlayerMode_CanFocus()
 {
-	return g_Gauge >= FOCUS_MIN_START && !Cooking_IsActive();
+	return g_Gauge >= FOCUS_MIN_START && Basket_CanType();
 }
 
 bool PlayerMode_IsMouseLook()

@@ -19,10 +19,7 @@ LastUpdate : 2026/12/10
 #include "AIService.h"
 #include "game_battle.h"
 #include "kitchen_station.h"
-#include "cook_spot.h"
-#include "game_player.h"
-#include "enemy_manager.h"
-#include "game_enemy.h"
+#include "DishMaker.h"
 
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
@@ -31,8 +28,10 @@ static bool     g_Active = false;
 static int      g_RequestId = -1;
 static bool     g_HasFood = false;
 static FoodData g_Food;
+static std::string g_Names;		// what went in
+static bool     g_Finished = false;
 
-static std::unique_ptr<CookingGame> g_Game;		
+static std::unique_ptr<CookingGame> g_Game;
 
 // The mouse, last frame 
 static float g_PrevX = 0.0f, g_PrevY = 0.0f;
@@ -43,25 +42,11 @@ static void End()
 	g_Active = false;
 	g_RequestId = -1;
 	g_Game.reset();
-	CookSpot_Remove();
-}
-
-static const FoodResult* FindResult(int id)
-{
-	for (int i = 0; i < FoodSystem_GetResultCount(); i++)
-	{
-		const FoodResult& r = FoodSystem_GetResult(i);
-		if (r.id == id)
-		{
-			return &r;
-		}
-	}
-
-	return nullptr;
 }
 
 static void PutOnRack(const FoodData& food, CookQuality quality)
 {
+	g_Finished = true;
 	std::string message;
 	if (Battle_AddDish(food, quality))
 	{
@@ -69,7 +54,7 @@ static void PutOnRack(const FoodData& food, CookQuality quality)
 	}
 	else
 	{
-		message = "The plate rack is full!" + food.name + "was thrown away.";
+		message = "The dish rack is full! " + food.name + " was thrown away.";
 	}
 
 	Battle_SetMessage(message.c_str());
@@ -78,16 +63,13 @@ static void PutOnRack(const FoodData& food, CookQuality quality)
 
 static void OnFood(const FoodData& food)
 {
-	if (!food.isFood)
+	if (food.bad)
 	{
-		const std::string message = food.name + ": " + RefusalReason(food);
+		// Can't be eaten: no minigame, it lands on the rack as it is
+		Battle_AddDish(food, kCook_Bad);
+		const std::string message = food.name + "! " + food.reason;
 		Battle_SetMessage(message.c_str());
 		End();
-		return;
-	}
-	if (food.kind == "ingredient")
-	{
-		PutOnRack(food, kCook_Good);
 		return;
 	}
 	g_Food = food;
@@ -131,17 +113,21 @@ void Cooking_Finalize()
 	End();
 }
 
-void Cooking_Start(int request_id)
+bool Cooking_Start(const std::vector<Ingredient>& items)
 {
+	const int id = FoodSystem_RequestDish(items);
+	if (id < 0)
+	{
+		return false;
+	}
 	g_Active = true;
-	g_RequestId = request_id;
+	g_RequestId = id;
 	g_HasFood = false;
 	g_HasPrev = false;
+	g_Finished = false;
 	g_Game.reset();
-
-	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
-	const DirectX::XMFLOAT3 bossPos = boss ? boss->GetPosition() : DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f };
-	CookSpot_Spawn(GamePlayer_GetPosition(), bossPos);
+	g_Names = RecipeNames(items);
+	return true;
 }
 
 void Cooking_Cancel()
@@ -166,7 +152,7 @@ void Cooking_Update(float real_delta_time)
 
 	if (!g_HasFood)
 	{
-		if (const FoodResult* r = FindResult(g_RequestId))
+		if (const FoodResult* r = FoodSystem_FindResult(g_RequestId))
 		{
 			OnFood(r->food);
 			if (!g_Active)
@@ -178,15 +164,13 @@ void Cooking_Update(float real_delta_time)
 
 	if (!g_Game)
 	{
-		if (g_HasFood && CookSpot_IsPlayerInside())
+		if (g_HasFood)
 		{
 			g_Game = CookingGame_CreateFor(g_Food);
 			g_HasPrev = false;
 		}
 		return;
 	}
-
-	// if (!CookSpot_IsPlayerInside()) return;
 
 	g_Game->Update(real_delta_time, ReadInput(real_delta_time));
 
@@ -198,7 +182,7 @@ void Cooking_Update(float real_delta_time)
 
 static void DrawCounter()
 {
-	const float WALL = 140.0f;	
+	const float WALL = 140.0f;
 	Canvas_Box(PANEL_W * 0.5f, WALL * 0.5f, PANEL_W, WALL, 0.0f, { 58, 62, 72 });
 	for (float y = 35.0f; y < WALL; y += 35.0f)
 	{
@@ -255,9 +239,14 @@ bool Cooking_IsWaitingForAI()
 	return g_Active && !g_HasFood;
 }
 
-const char* Cooking_GetDishName()
+const char* Cooking_GetIngredientNames()
 {
-	return g_HasFood ? g_Food.name.c_str() : "";
+	return g_Names.c_str();
+}
+
+const FoodData* Cooking_GetFinished()
+{
+	return g_Finished ? &g_Food : nullptr;
 }
 
 bool Cooking_IsActive()

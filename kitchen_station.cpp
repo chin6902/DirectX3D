@@ -17,8 +17,8 @@ LastUpdate : 2026/12/15
 #include "player_mode.h"
 #include "game_battle.h"
 #include "BattleRules.h"
-#include "cook_spot.h"
 #include "basket.h"
+#include "plate_rack.h"
 #include "ingredient_drop.h"
 
 // --- Layout
@@ -33,7 +33,7 @@ static constexpr float GAME_X = (STATION_W - PANEL_W) * 0.5f;
 static constexpr float GAME_Y = 8.0f;
 
 static constexpr float SLIDE_SECONDS = 0.15f;
-static constexpr float RESULT_SECONDS = 1.2f;
+static constexpr float RESULT_SECONDS = 2.0f;
 static constexpr float NOTE_SECONDS = 2.0f;
 static constexpr float NOTE_H = 56.0f;
 
@@ -64,8 +64,8 @@ static float       g_Slide = 0.0f;
 static float       g_ResultTimer = 0.0f;
 static WorkContent g_Content = kWork_Input;
 static InputMode   g_PrevMode = kInput_Explore;
-static bool        g_WasWaiting = false;	
-static float       g_NoteTimer = 0.0f;		
+static bool        g_WasWaiting = false;
+static float       g_NoteTimer = 0.0f;
 
 // Starts slow, ends slow.
 static float Ease(float t)
@@ -156,7 +156,7 @@ static void DrawGauge(float y)
 	Canvas_Bar(84.0f, y, STATION_W - 100.0f, 20.0f, gauge, color);
 	if (PlayerMode_Get() == kInput_Explore && PlayerMode_CanFocus())
 	{
-		Canvas_Text(92.0f, y + 2.0f, "[Enter] cook", { 255, 255, 255 }, 15.0f);		// on the bar
+		Canvas_Text(92.0f, y + 2.0f, "[Enter] type an ingredient", { 255, 255, 255 }, 15.0f);		// on the bar
 	}
 }
 
@@ -174,31 +174,52 @@ static void DrawTicket()
 	snprintf(text, sizeof(text), "%.0f s", time);
 	Canvas_Text(STATION_W - 80.0f, 10.0f, text, time < 10.0f ? kRed : kInk, 26.0f);
 
-	// One coloured tag per taste the order asks for.
+	// One tag per taste: known and needed = its colour, hidden = ???, known but not needed = crossed out
+	const CanvasColor kHidden = { 150, 140, 125 };
 	float x = 16.0f;
 	for (int k = 0; k < TASTE_COUNT; k++)
 	{
-		if (order.need.value[k] == 0)
+		if (order.need.value[k] == 0 || !Battle_IsTasteKnown(k))
 		{
 			continue;
 		}
 		Canvas_Box(x + 52.0f, 62.0f, 104.0f, 26.0f, 0.0f, kTasteColor[k]);
-		snprintf(text, sizeof(text), "%s %d", TasteName(k), order.need.value[k]);
+		snprintf(text, sizeof(text), "%s %d%s", TasteName(k), order.need.value[k], Battle_IsTasteNew(k) ? " NEW" : "");
 		Canvas_Text(x + 8.0f, 52.0f, text, { 255, 255, 255 });
 		x += 114.0f;
 	}
-
-	float y = 84.0f;
-	if (order.ingredient[0] != '\0')
+	bool anyHidden = false;
+	for (int k = 0; k < TASTE_COUNT; k++)
 	{
-		snprintf(text, sizeof(text), "Must contain: %s", order.ingredient);
-		Canvas_Text(16.0f, y, text, kInkLight);
-		y += 22.0f;
+		if (order.need.value[k] == 0 || Battle_IsTasteKnown(k))
+		{
+			continue;
+		}
+		anyHidden = true;
+		Canvas_Box(x + 52.0f, 62.0f, 104.0f, 26.0f, 0.0f, kHidden);
+		Canvas_Text(x + 38.0f, 52.0f, "???", { 255, 255, 255 });
+		x += 114.0f;
 	}
-	if (order.cuisine[0] != '\0')
+	x = 16.0f;
+	for (int k = 0; k < TASTE_COUNT; k++)
 	{
-		snprintf(text, sizeof(text), "Cuisine: %s", order.cuisine);
-		Canvas_Text(16.0f, y, text, kInkLight);
+		if (order.need.value[k] == 0 && Battle_IsTasteKnown(k))
+		{
+			Canvas_Text(x, 80.0f, TasteName(k), kInkLight, 16.0f);
+			Canvas_Line(x - 2.0f, 90.0f, x + 42.0f, 90.0f, kRed, 2.0f);
+			x += 60.0f;
+		}
+	}
+
+	// The time, with a mark where the next hidden taste shows
+	Canvas_Bar(16.0f, 108.0f, STATION_W - 32.0f, 10.0f, time / order.seconds, time < 10.0f ? kRed : kInkLight);
+	if (anyHidden)
+	{
+		for (float mark : { 0.6f, 0.3f })
+		{
+			const float mx = 16.0f + (STATION_W - 32.0f) * mark;
+			Canvas_Line(mx, 104.0f, mx, 122.0f, kInk, 2.0f);
+		}
 	}
 
 	DrawGauge(TICKET_H - 36.0f);
@@ -206,24 +227,47 @@ static void DrawTicket()
 
 static void DrawInputCard(float left, float top)
 {
-	Canvas_Text(24.0f, 20.0f, "What will you cook?", { 255, 230, 160 }, 28.0f);
-	Canvas_Text(24.0f, 60.0f, "Type a dish (Japanese is fine too)", { 190, 180, 165 });
+	Canvas_Text(24.0f, 20.0f, "Which ingredient?", { 255, 230, 160 }, 28.0f);
+	Canvas_Text(24.0f, 60.0f, "Real or mythical (Japanese is fine too)", { 190, 180, 165 });
 
 	// The text box is an ImGui window, placed in window pixels.
 	const float scale = Canvas_GetScale();
 	FoodUI_DrawInput((left + 16.0f) * scale, (top + 92.0f) * scale, (STATION_W - 32.0f) * scale);
 
-	Canvas_Text(24.0f, INPUT_H - 60.0f, "[Enter] start cooking", { 190, 180, 165 });
+	Canvas_Text(24.0f, INPUT_H - 60.0f, "[Enter] put it in the basket", { 190, 180, 165 });
 	Canvas_Text(24.0f, INPUT_H - 34.0f, "[Esc] back to the fight", { 190, 180, 165 });
 }
 
 static void DrawResultCard()
 {
-	Canvas_Text(24.0f, 20.0f, "Done!", { 255, 230, 160 }, 28.0f);
-	Canvas_Text(24.0f, 70.0f, Battle_GetMessage(), { 245, 245, 245 }, 22.0f, STATION_W - 48.0f);
+	const FoodData* dish = Cooking_GetFinished();
+	if (!dish)
+	{
+		Canvas_Text(24.0f, 20.0f, Battle_GetMessage(), { 255, 230, 160 }, 24.0f, STATION_W - 48.0f);
+		return;
+	}
+
+	Canvas_Text(24.0f, 16.0f, dish->name.c_str(), { 255, 230, 160 }, 28.0f);
+	Canvas_Text(24.0f, 52.0f, dish->nameJa.c_str(), { 200, 190, 175 }, 18.0f);
+	Canvas_Text(24.0f, 84.0f, dish->description.c_str(), { 245, 245, 245 }, 18.0f, STATION_W - 48.0f);
+
+	const Taste taste = TasteOf(*dish);
+	char text[32];
+	float x = 24.0f;
+	for (int k = 0; k < TASTE_COUNT; k++)
+	{
+		if (taste.value[k] > 0)
+		{
+			Canvas_Box(x + 48.0f, 163.0f, 96.0f, 26.0f, 0.0f, kTasteColor[k]);
+			snprintf(text, sizeof(text), "%s %d", TasteName(k), taste.value[k]);
+			Canvas_Text(x + 8.0f, 153.0f, text, { 255, 255, 255 });
+			x += 106.0f;
+		}
+	}
+	Canvas_Text(24.0f, 200.0f, Battle_GetMessage(), { 200, 190, 175 }, 18.0f, STATION_W - 48.0f);
 }
 
-// Under the ticket, while the work card is folded: on the way to the stove, or why the dish ended.
+// Under the ticket, while the work card is folded: what is cooking, or how it ended.
 static void DrawNote()
 {
 	const bool waiting = Cooking_IsActive() && !Cooking_IsCooking();
@@ -234,20 +278,14 @@ static void DrawNote()
 
 	Canvas_Begin(LEFT, MARGIN + WORK_Y);
 	Canvas_Panel(STATION_W, NOTE_H, kCard, kBrass);
-	if (!waiting)
+	if (waiting)
 	{
-		Canvas_Text(16.0f, 16.0f, Battle_GetMessage(), { 245, 245, 245 });
-	}
-	else if (Cooking_IsWaitingForAI() && CookSpot_IsPlayerInside())
-	{
-		Canvas_Text(16.0f, 16.0f, "The chef is thinking...", { 255, 230, 160 });
+		Canvas_Text(16.0f, 6.0f, "The chef is thinking...", { 255, 230, 160 }, 22.0f);
+		Canvas_Text(16.0f, 33.0f, Cooking_GetIngredientNames(), { 190, 180, 165 }, 15.0f);
 	}
 	else
 	{
-		char text[96];
-		snprintf(text, sizeof(text), "Go to the stove!  %s", Cooking_GetDishName());
-		Canvas_Text(16.0f, 6.0f, text, { 255, 180, 80 }, 24.0f);
-		Canvas_Text(16.0f, 34.0f, "[Backspace] cancel", { 150, 150, 150 }, 15.0f);
+		Canvas_Text(16.0f, 16.0f, Battle_GetMessage(), { 245, 245, 245 }, 17.0f, STATION_W - 32.0f);
 	}
 	Canvas_Begin(LEFT, MARGIN);
 }
@@ -259,11 +297,13 @@ void KitchenStation_Draw()
 		return;
 	}
 
+	IngredientDrop_DrawLabels();
+	Basket_DrawText();
+	PlateRack_DrawText();
+
 	Canvas_Begin(LEFT, MARGIN);
 	DrawTicket();
 	DrawNote();
-	IngredientDrop_DrawLabels();
-	Basket_DrawText();
 
 	if (g_Slide <= 0.0f)
 	{

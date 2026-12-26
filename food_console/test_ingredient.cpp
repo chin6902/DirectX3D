@@ -257,14 +257,17 @@ static void TestLive()
     cout << "-- the real AI (read these yourself) --" << endl;
     const vector<vector<string>> recipes =
     {
-        { "Beef", "Soy sauce", "Sugar" },
-        { "Noodles", "Chili", "Garlic" },
-        { "Dragon meat", "Chili", "Lemon" },
-        { "Kirin meat", "Sage herb" },
-        { "Egg" },
-        { "Potato", "Moon honey" },
-        { "Durian", "Wasabi", "Umeboshi" },
-        { "Shrimp", "Sugar", "Vinegar", "Garlic", "Honey" },
+        // cozy names
+        { "Beef", "Potato", "Tomato" },
+        { "Pork", "Umeboshi" },
+        { "Kraken leg", "Lemon", "Garlic" },
+        // plain names, with ingredients
+        { "Fish", "Salt", "Lemon" },
+        { "Shrimp", "Chili", "Garlic" },
+        { "Chicken", "Honey", "Garlic" },
+        // cool names: something legendary is in it
+        { "Dragon meat", "Potato" },
+        { "Phoenix egg", "Rice", "Soy sauce" },
     };
     for (const vector<string>& names : recipes)
     {

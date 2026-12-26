@@ -318,9 +318,6 @@
     <ClInclude Include="kitchen_station.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="cook_spot.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="serve_popup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -618,9 +615,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="depth_shadow.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="cook_spot.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="serve_popup.cpp">

@@ -8,15 +8,13 @@ LastUpdate : 2026/12/01
 ============================================================================*/
 #include "game_battle.h"
 
-#include <unordered_map>
-
 #include "FoodData.h"
 #include "BattleRules.h"
 #include "game_event.h"
 #include "projectile.h"
 
 static const float BOSS_HP = 100.0f;
-static const float PLAYER_HP = 50.0f;	
+static const float PLAYER_HP = 50.0f;
 
 static Health g_Boss;
 static Health g_Player;
@@ -32,7 +30,14 @@ static CookQuality g_SlotQuality[INVENTORY_SIZE] = {};
 
 static string g_Message;
 
-static std::unordered_map<std::string, int> g_TimesServed;
+// Hidden orders: what the player knows about the four tastes of this order
+static const float kRevealAt[] = { 0.6f, 0.3f };		// a hidden taste shows at 60 % and at 30 % of the time left
+static const int   kRevealCount = sizeof(kRevealAt) / sizeof(kRevealAt[0]);
+static const float NEW_SECONDS = 2.5f;
+
+static bool  g_Known[TASTE_COUNT] = {};
+static float g_NewTimer[TASTE_COUNT] = {};
+static int   g_NextReveal = 0;
 
 struct PendingServe
 {
@@ -50,21 +55,39 @@ static FoodData g_LastFood{};
 static int g_Opening = kOpening_None;
 static int g_LandedListener = -1;
 
-static const string& ServeKey(const FoodData& food)
+static void Reveal(int taste)
 {
-	return food.canonical.empty() ? food.name : food.canonical;
+	if (!g_Known[taste])
+	{
+		g_Known[taste] = true;
+		g_NewTimer[taste] = NEW_SECONDS;
+	}
 }
 
-static int TimesServed(const FoodData& food)
+// The next taste that the order needs and the player doesn't know yet
+static void RevealNextHidden()
 {
-	const auto it = g_TimesServed.find(ServeKey(food));
-	return (it == g_TimesServed.end()) ? 0 : it->second;
+	for (int k = 0; k < TASTE_COUNT; k++)
+	{
+		if (GetOrder(g_OrderIndex).need.value[k] > 0 && !g_Known[k])
+		{
+			Reveal(k);
+			return;
+		}
+	}
 }
 
 static void StartOrder(int index)
 {
 	g_OrderIndex = index % OrderCount();
-    g_OrderTime = GetOrder(g_OrderIndex).seconds;
+	g_OrderTime = GetOrder(g_OrderIndex).seconds;
+
+	for (int k = 0; k < TASTE_COUNT; k++)
+	{
+		g_Known[k] = (k == GetOrder(g_OrderIndex).shown);
+		g_NewTimer[k] = 0.0f;
+	}
+	g_NextReveal = 0;
 }
 
 static void NextOrder()
@@ -94,31 +117,16 @@ static void DamagePlayer(float damage)
 	}
 }
 
-static bool CollectServe(const int slots[], int count, ServeFood foods[])
+// Slot 0 leaves, the others move up
+static void RemoveFront()
 {
-	if (count < 1 || count > MAX_SERVE)
+	for (int i = 0; i + 1 < INVENTORY_SIZE; i++)
 	{
-		return false;
+		g_Slots[i] = g_Slots[i + 1];
+		g_SlotQuality[i] = g_SlotQuality[i + 1];
+		g_SlotUsed[i] = g_SlotUsed[i + 1];
 	}
-	for (int i = 0; i < count; i++)
-	{
-		const int s = slots[i];
-		if (s < 0 || s >= INVENTORY_SIZE || !g_SlotUsed[s])
-		{
-			return false;
-		}
-		for (int j = 0; j < i; j++)
-		{
-			if (slots[j] == s)
-			{
-				return false;
-			}
-		}
-		foods[i].food = &Battle_GetSlot(s);
-		foods[i].quality = Battle_GetSlotQuality(s);
-		foods[i].timesServed = TimesServed(g_Slots[s]);
-	}
-	return true;
+	g_SlotUsed[INVENTORY_SIZE - 1] = false;
 }
 
 static void ApplyServe()
@@ -136,6 +144,17 @@ static void ApplyServe()
 	if (r.met || r.partial)
 	{
 		NextOrder();
+	}
+	else
+	{
+		// The boss tasted it: every taste in the dish is known now
+		for (int k = 0; k < TASTE_COUNT; k++)
+		{
+			if (r.total.value[k] > 0)
+			{
+				Reveal(k);
+			}
+		}
 	}
 	GameEvent_Post(kGameEvent_ServeDone);
 }
@@ -156,7 +175,6 @@ void Battle_Initialize()
 	g_Boss.Reset(BOSS_HP);
 	g_Player.Reset(PLAYER_HP);
 
-	g_TimesServed.clear();
 	g_Pending = PendingServe{};
 	g_LastServe = ServeResult{};
 	g_LandedListener = GameEvent_Subscribe(kGameEvent_ServeLanded, []() { OnServeLanded(); });
@@ -188,12 +206,22 @@ void Battle_Update(float delta_time)
 		return;
 	}
 
-	if(g_Pending.active)
-	{ 
+	for (float& t : g_NewTimer)
+	{
+		t -= delta_time;
+	}
+
+	if (g_Pending.active)
+	{
 		return;
 	}
 
 	g_OrderTime -= delta_time;
+	if (g_NextReveal < kRevealCount && g_OrderTime <= GetOrder(g_OrderIndex).seconds * kRevealAt[g_NextReveal])
+	{
+		RevealNextHidden();
+		g_NextReveal++;
+	}
 	if (g_OrderTime <= 0.0f)
 	{
 		const Order& order = GetOrder(g_OrderIndex);
@@ -203,32 +231,40 @@ void Battle_Update(float delta_time)
 	}
 }
 
-bool Battle_Serve(const int slots[], int count)
+bool Battle_ServeFront()
 {
-	ServeFood foods[MAX_SERVE]; 
-	if (g_Pending.active || Battle_IsWon() || Battle_IsLost() || !CollectServe(slots, count, foods))
+	if (g_Pending.active || Battle_IsWon() || Battle_IsLost() || !g_SlotUsed[0])
 	{
 		return false;
 	}
 
 	const Order& order = GetOrder(g_OrderIndex);
-	g_Pending.result = JudgeServe(order, foods, count, g_Opening);
-	g_Pending.message = ServeMessage(order, g_Pending.result, foods, count);
-	g_Pending.thrown = count;
+	const FoodData& dish = g_Slots[0];
+	g_Pending.result = JudgeDish(order, dish, g_SlotQuality[0], g_Opening);
+	g_Pending.message = DishMessage(order, dish, g_Pending.result, g_Known);
+	g_Pending.thrown = 1;
 	g_Pending.landed = 0;
 	g_Pending.active = true;
-	g_Pending.firstFood = *foods[0].food;
+	g_Pending.firstFood = dish;
 
-	for (int i = 0; i < count; i++)
-	{
-		const FoodData& food = g_Slots[slots[i]];
-		g_TimesServed[ServeKey(food)]++;
-		Projectile_Serve(food, i);
-		g_SlotUsed[slots[i]] = false;
-	}
+	Projectile_Serve(dish, 0);
+	RemoveFront();		// last: dish points at slot 0
 
 	g_Message = "Served!";
 	return true;
+}
+
+void Battle_ThrowAwayFront()
+{
+	if (g_SlotUsed[0])
+	{
+		RemoveFront();
+	}
+}
+
+bool Battle_IsRackFull()
+{
+	return FindFreeSlot() < 0;
 }
 
 bool Battle_AddDish(const FoodData& food, CookQuality quality)
@@ -246,12 +282,12 @@ bool Battle_AddDish(const FoodData& food, CookQuality quality)
 
 bool Battle_IsWon()
 {
-    return g_Boss.IsDead();
+	return g_Boss.IsDead();
 }
 
 bool Battle_IsLost()
 {
-    return g_Player.IsDead();
+	return g_Player.IsDead();
 }
 
 CookQuality Battle_GetSlotQuality(int slot)
@@ -264,14 +300,19 @@ void Battle_SetMessage(const char* message)
 	g_Message = message;
 }
 
-ServeResult Battle_PreviewServe(const int slots[], int count)
+ServeResult Battle_PreviewFront()
 {
-	ServeFood foods[MAX_SERVE];
-	if (!CollectServe(slots, count, foods))
-	{
-		return ServeResult{};
-	}
-	return JudgeServe(GetOrder(g_OrderIndex), foods, count, g_Opening);
+	return g_SlotUsed[0] ? JudgeDish(GetOrder(g_OrderIndex), g_Slots[0], g_SlotQuality[0], g_Opening) : ServeResult{};
+}
+
+bool Battle_IsTasteKnown(int taste)
+{
+	return g_Known[taste];
+}
+
+bool Battle_IsTasteNew(int taste)
+{
+	return g_NewTimer[taste] > 0.0f;
 }
 
 const ServeResult& Battle_GetLastServe()
@@ -312,12 +353,12 @@ const Order& Battle_GetOrder()
 
 int Battle_GetOrderNumber()
 {
-    return g_OrderNumber;
+	return g_OrderNumber;
 }
 
 float Battle_GetOrderTimeLeft()
 {
-    return g_OrderTime > 0.0f ? g_OrderTime : 0.0f;
+	return g_OrderTime > 0.0f ? g_OrderTime : 0.0f;
 }
 
 const Health& Battle_GetBossHealth()
@@ -332,24 +373,24 @@ const Health& Battle_GetPlayerHealth()
 
 bool Battle_IsSlotUsed(int slot)
 {
-    return slot >= 0 && slot < INVENTORY_SIZE && g_SlotUsed[slot];
+	return slot >= 0 && slot < INVENTORY_SIZE && g_SlotUsed[slot];
 }
 
 const FoodData& Battle_GetSlot(int slot)
 {
-    return g_Slots[slot];
+	return g_Slots[slot];
 }
 
 const char* Battle_GetMessage()
 {
-    return g_Message.c_str();
+	return g_Message.c_str();
 }
 
 void Battle_DamagePlayer(float damage)
 {
 	if (Battle_IsWon())
 	{
-		return;		
+		return;
 	}
 	DamagePlayer(damage);
 }

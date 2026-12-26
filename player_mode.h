@@ -1,6 +1,6 @@
 /*============================================================================
 Contents   :  [player_mode.h]
-              
+
 Author     : Chin Qing You
 LastUpdate : 2026/12/08
 -----------------------------------------------------------------------------
@@ -14,7 +14,7 @@ enum InputMode
     kInput_Explore,
     kInput_Focus,
     kInput_Cooking,
-    kInput_Inspect,
+    kInput_Inspect,     
     kInput_Max,
 };
 

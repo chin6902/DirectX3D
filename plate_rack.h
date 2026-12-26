@@ -1,6 +1,6 @@
 /*============================================================================
 Contents   :  [plate_rack.h]
-              
+
 Author     : Chin Qing You
 LastUpdate : 2026/12/12
 -----------------------------------------------------------------------------
@@ -14,10 +14,6 @@ void PlateRack_Finalize();
 
 void PlateRack_Update();		
 void PlateRack_Draw();			
-void PlateRack_DrawNames();		
-
-bool PlateRack_IsSelected(int slot);
-int  PlateRack_GetSelected(int slots[]);	
-bool PlateRack_Serve();						
+void PlateRack_DrawText();		
 
 #endif
