@@ -90,6 +90,15 @@ const char* TasteName(int taste);
 int OrderCount();
 const Order& GetOrder(int index);
 
+struct PaceRow
+{
+	int fromOrder;
+	float bossWait;
+	float orderTime;
+};
+
+const PaceRow& GetPace(int orderNumber);
+
 float CookMultiplier(CookQuality quality);
 const char* CookQualityName(CookQuality quality);
 

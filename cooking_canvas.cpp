@@ -11,7 +11,7 @@ LastUpdate : 2026/12/15
 #include "config.h"
 #include "cooking_canvas.h"
 
-static float g_Left = 0.0f, g_Top = 0.0f;	
+static float g_Left = 0.0f, g_Top = 0.0f;
 static float g_Scale = 1.0f;
 
 CanvasColor Shade(CanvasColor color, float amount)
@@ -51,7 +51,7 @@ void Canvas_Shadow(float x, float ground_y, float rx, float height)
 void Canvas_Cylinder(float x, float top_y, float rx, float depth, CanvasColor side, CanvasColor top)
 {
 	const float ry = rx * SQUASH;
-	Canvas_HalfEllipse(x, top_y + depth, rx, ry, side);		
+	Canvas_HalfEllipse(x, top_y + depth, rx, ry, side);
 	Canvas_Box(x, top_y + depth * 0.5f, rx * 2.0f, depth, 0.0f, side);		// the side
 	Canvas_Ellipse(x, top_y, rx, ry, top);									// the top
 }
@@ -73,6 +73,7 @@ void Canvas_Slab(float cx, float top_y, float w, float h, float depth, CanvasCol
 
 #ifdef _DEBUG
 #include "imgui.h"
+#include "texture.h"
 
 static ImVec2 P(float x, float y)
 {
@@ -149,6 +150,16 @@ void Canvas_Bar(float x, float y, float w, float h, float fill, CanvasColor colo
 	DL()->AddRectFilled(P(x, y), P(x + w * fill, y + h), C(color), 3.0f * g_Scale);
 }
 
+void Canvas_Image(int texture_id, float cx, float cy, float w, float h, float u, float v, float uw, float vh, CanvasColor tint)
+{
+	if (!Texture_IsValid(texture_id))
+	{
+		return;
+	}
+	const ImTextureID image = (ImTextureID)(intptr_t)Texture_GetSRV(texture_id);
+	DL()->AddImage(image, P(cx - w * 0.5f, cy - h * 0.5f), P(cx + w * 0.5f, cy + h * 0.5f), ImVec2(u, v), ImVec2(u + uw, v + vh), C(tint));
+}
+
 void Canvas_Ellipse(float x, float y, float rx, float ry, CanvasColor color, float angle)
 {
 	DL()->AddEllipseFilled(P(x, y), ImVec2(rx * g_Scale, ry * g_Scale), C(color), angle, 32);
@@ -177,6 +188,7 @@ void Canvas_Quad(const float*, CanvasColor) {}
 void Canvas_Line(float, float, float, float, CanvasColor, float) {}
 void Canvas_Text(float, float, const char*, CanvasColor, float, float) {}
 void Canvas_Bar(float, float, float, float, float, CanvasColor) {}
+void Canvas_Image(int, float, float, float, float, float, float, float, float, CanvasColor) {}
 void Canvas_Ellipse(float, float, float, float, CanvasColor, float) {}
 void Canvas_EllipseRing(float, float, float, float, CanvasColor, float) {}
 void Canvas_HalfEllipse(float, float, float, float, CanvasColor) {}

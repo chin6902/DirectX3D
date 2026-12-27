@@ -38,6 +38,8 @@ struct FoodResult
     string   error;         // why the AI failed (empty if it worked)
 };
 
+string LoadApiKey(const string& path);
+
 class AIService
 {
 public:

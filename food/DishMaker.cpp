@@ -106,6 +106,7 @@ void FinishDish(FoodData& food, const vector<Ingredient>& items)
 {
     const Taste sum = SumTaste(items);
     food.kind = "dish";
+    food.recipe = RecipeKey(items);
     food.sweet = sum.value[TASTE_SWEET];
     food.salty = sum.value[TASTE_SALTY];
     food.sour = sum.value[TASTE_SOUR];
@@ -128,7 +129,8 @@ void FinishDish(FoodData& food, const vector<Ingredient>& items)
     if (food.bad)
     {
         const int count = sizeof(kBadDishes) / sizeof(kBadDishes[0]);
-        food.name = kBadDishes[HashString(RecipeKey(items)) % count];
+        food.badLook = HashString(food.recipe) % count;
+        food.name = kBadDishes[food.badLook];
         food.nameJa.clear();
         food.sweet = food.salty = food.sour = food.spicy = 0;
     }

@@ -54,4 +54,7 @@ int   Battle_GetOpening();
 bool  Battle_IsOpening();
 const FoodData* Battle_GetSpitBack();
 
+float Battle_GetOrderSeconds();
+float Battle_GetBossWait();
+
 #endif 

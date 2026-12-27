@@ -154,6 +154,7 @@
     <ClCompile Include="..\food\FoodData.cpp" />
     <ClCompile Include="..\food\FoodFallback.cpp" />
     <ClCompile Include="..\food\HttpClient.cpp" />
+    <ClCompile Include="..\food\ImageService.cpp" />
     <ClCompile Include="..\food\Ingredient.cpp" />
     <ClCompile Include="..\food\OpenAiApi.cpp" />
     <ClCompile Include="main.cpp">
@@ -169,10 +170,10 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="test_ingredient.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="test_openai.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
@@ -180,6 +181,7 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="test_picture.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\food\AIService.h" />
@@ -188,6 +190,7 @@
     <ClInclude Include="..\food\FoodData.h" />
     <ClInclude Include="..\food\FoodFallback.h" />
     <ClInclude Include="..\food\HttpClient.h" />
+    <ClInclude Include="..\food\ImageService.h" />
     <ClInclude Include="..\food\json.hpp" />
     <ClInclude Include="..\food\OpenAiApi.h" />
   </ItemGroup>

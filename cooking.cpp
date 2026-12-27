@@ -20,6 +20,7 @@ LastUpdate : 2026/12/10
 #include "game_battle.h"
 #include "kitchen_station.h"
 #include "DishMaker.h"
+#include "dish_picture.h"
 
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
@@ -28,7 +29,8 @@ static bool     g_Active = false;
 static int      g_RequestId = -1;
 static bool     g_HasFood = false;
 static FoodData g_Food;
-static std::string g_Names;		// what went in
+static std::vector<Ingredient> g_Items;		// what went in
+static std::string g_Names;
 static bool     g_Finished = false;
 
 static std::unique_ptr<CookingGame> g_Game;
@@ -74,6 +76,7 @@ static void OnFood(const FoodData& food)
 	}
 	g_Food = food;
 	g_HasFood = true;
+	DishPicture_Request(food, g_Items);		// the AI paints while the player cooks
 }
 
 static CookQuality Grade(float total)
@@ -126,6 +129,7 @@ bool Cooking_Start(const std::vector<Ingredient>& items)
 	g_HasPrev = false;
 	g_Finished = false;
 	g_Game.reset();
+	g_Items = items;
 	g_Names = RecipeNames(items);
 	return true;
 }
@@ -164,7 +168,8 @@ void Cooking_Update(float real_delta_time)
 
 	if (!g_Game)
 	{
-		if (g_HasFood)
+		// The player decides when: C, when it is quiet
+		if (g_HasFood && InputKeyboard_IsTrigger(KK_C))
 		{
 			g_Game = CookingGame_CreateFor(g_Food);
 			g_HasPrev = false;
@@ -247,6 +252,16 @@ const char* Cooking_GetIngredientNames()
 const FoodData* Cooking_GetFinished()
 {
 	return g_Finished ? &g_Food : nullptr;
+}
+
+bool Cooking_IsReady()
+{
+	return g_Active && g_HasFood && !g_Game;
+}
+
+const FoodData* Cooking_GetDish()
+{
+	return (g_Active && g_HasFood) ? &g_Food : nullptr;
 }
 
 bool Cooking_IsActive()

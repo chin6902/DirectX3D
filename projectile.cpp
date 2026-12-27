@@ -26,6 +26,8 @@ LastUpdate : 2026/12/15
 #include "BattleRules.h"
 #include "game_battle.h"
 #include "circle_shadow.h"
+#include "dish_picture.h"
+#include "FoodData.h"
 
 using namespace DirectX;
 
@@ -44,8 +46,8 @@ static constexpr float DASH_AHEAD = 0.6f;
 static constexpr float SPLASH_TIME = 0.35f;
 static constexpr float DISH_SIZE = 0.9f;
 static constexpr float SPIT_RADIUS = 1.4f;
-static constexpr float SPIT_SPLASH_HEIGHT = 3.0f;	
-static constexpr float DISH_HIT_RADIUS = 0.3f;		
+static constexpr float SPIT_SPLASH_HEIGHT = 3.0f;
+static constexpr float DISH_HIT_RADIUS = 0.3f;
 static constexpr float SPIT_HIT_RADIUS = 0.4f;
 
 enum FlightShape
@@ -126,6 +128,7 @@ struct Dish
 	float    pointGround = 0.0f;
 	XMFLOAT3 position{};
 	XMFLOAT4 color{};
+	FoodData food{};			// for its picture
 	XMFLOAT3 trail[TRAIL]{};
 	int      trailCount = 0;
 	float    trailTimer = 0.0f;
@@ -143,7 +146,6 @@ static Dish   g_Dishes[MAX_DISHES];
 static Splash g_Splashes[MAX_SPLASHES];
 
 static int g_TexPlate = -1;
-static int g_TexFood = -1;
 static int g_TexGlow = -1;
 static int g_TexRing = -1;
 static int g_TexFill = -1;
@@ -266,7 +268,6 @@ static float SkipHeight(const Dish& d, const FlightStyle& style, float t, float 
 void Projectile_Initialize()
 {
 	g_TexPlate = Texture_Load("fx/serve_plate", L"assets/textures/serve_plate.png");
-	g_TexFood = Texture_Load("fx/serve_food", L"assets/textures/serve_food.png");
 	g_TexGlow = Texture_Load("fx/serve_glow", L"assets/textures/serve_glow.png");
 	g_TexRing = Texture_Load("fx/warn_ring", L"assets/textures/cook_ring.png");
 	g_TexFill = Texture_Load("fx/warn_fill", L"assets/textures/shadow.png");
@@ -313,6 +314,7 @@ static void Launch(Dish& d, int kind, const FoodData& food, const XMFLOAT3& from
 	d.start = from;
 	d.position = from;
 	d.color = (taste >= 0) ? kTasteColor[taste] : XMFLOAT4{ 1.0f, 1.0f, 1.0f, 1.0f };
+	d.food = food;
 }
 
 void Projectile_Serve(const FoodData& food, int index)
@@ -556,11 +558,8 @@ void Projectile_Draw()
 		plate.size = { size, size };
 		Billboard_Draw(g_TexPlate, d.position, plate);
 
-		BillboardDrawParams food;
-		food.size = { size * 0.65f, size * 0.55f };
-		food.color = d.color;
 		const XMFLOAT3 onTop = { d.position.x - front.x * 0.05f, d.position.y + 0.08f, d.position.z - front.z * 0.05f };
-		Billboard_Draw(g_TexFood, onTop, food);
+		DishPicture_DrawBillboard(d.food, onTop, size * 1.1f);
 	}
 }
 

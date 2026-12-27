@@ -5,7 +5,7 @@
 #include "HttpClient.h"
 #include "OpenAiApi.h"
 
-string LoadApiKey(const string& path)
+static string GetApiKey(const string& path)
 {
     ifstream file(path);
     string key;
@@ -21,7 +21,7 @@ int main()
 {
     SetConsoleOutputCP(CP_UTF8);
 
-    string apiKey = LoadApiKey("api_key.txt");
+    string apiKey = GetApiKey("api_key.txt");
     if (apiKey.empty())
     {
         cout << "api_key.txt missing or empty (looked in the working directory)" << endl;
@@ -36,7 +36,7 @@ int main()
         // one or two dishes from each cuisine
         { "ラーメン",                                    "dish", "japanese", "ramen", "boil" },
         { "カレーライス",                                "dish", "japanese", "" },   \
-        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   
+        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   s
         { "四川火鍋",                                    "dish", "chinese", "" },
         { "kimchi",                                     "dish", "korean", "kimchi", "raw" },
         { "bibimbap",                                   "dish", "korean", "" },

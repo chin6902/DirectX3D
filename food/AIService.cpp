@@ -4,7 +4,7 @@
 #include <chrono>
 #include <fstream>
 
-static string LoadApiKey(const string& path)
+string LoadApiKey(const string& path)
 {
     ifstream file(path);
     string key;

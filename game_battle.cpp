@@ -80,7 +80,7 @@ static void RevealNextHidden()
 static void StartOrder(int index)
 {
 	g_OrderIndex = index % OrderCount();
-	g_OrderTime = GetOrder(g_OrderIndex).seconds;
+	g_OrderTime = Battle_GetOrderSeconds();
 
 	for (int k = 0; k < TASTE_COUNT; k++)
 	{
@@ -92,8 +92,8 @@ static void StartOrder(int index)
 
 static void NextOrder()
 {
-	StartOrder(g_OrderIndex + 1);
 	g_OrderNumber++;
+	StartOrder(g_OrderIndex + 1);
 }
 
 static int FindFreeSlot()
@@ -217,7 +217,7 @@ void Battle_Update(float delta_time)
 	}
 
 	g_OrderTime -= delta_time;
-	if (g_NextReveal < kRevealCount && g_OrderTime <= GetOrder(g_OrderIndex).seconds * kRevealAt[g_NextReveal])
+	if (g_NextReveal < kRevealCount && g_OrderTime <= Battle_GetOrderSeconds() * kRevealAt[g_NextReveal])
 	{
 		RevealNextHidden();
 		g_NextReveal++;
@@ -344,6 +344,16 @@ const FoodData* Battle_GetSpitBack()
 {
 	const bool miss = !g_LastServe.met && !g_LastServe.partial;
 	return (miss && g_LastFood.isFood) ? &g_LastFood : nullptr;
+}
+
+float Battle_GetOrderSeconds()
+{
+	return GetOrder(g_OrderIndex).seconds * GetPace(g_OrderNumber).orderTime;
+}
+
+float Battle_GetBossWait()
+{
+	return GetPace(g_OrderNumber).bossWait;
 }
 
 const Order& Battle_GetOrder()

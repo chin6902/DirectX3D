@@ -22,6 +22,8 @@ LastUpdate : 2026/12/25
 #include "BattleRules.h"
 #include "FoodData.h"
 #include "player_mode.h"
+#include "info_card.h"
+#include "dish_picture.h"
 
 static constexpr float PLATE_SIZE = 124.0f;
 static constexpr float PLATE_GAP = 14.0f;
@@ -29,16 +31,10 @@ static constexpr float RACK_RIGHT = 32.0f;
 static constexpr float RACK_BOTTOM = 40.0f;
 static constexpr float BORDER = 5.0f;
 static constexpr float QUALITY_H = 8.0f;
+static constexpr float PICTURE_SIZE = 112.0f;
+static constexpr float PICTURE_Y = 0.40f;
 
 static int g_TexWhite = TEXTURE_INVALID_ID;
-
-static const CanvasColor kTasteColor[TASTE_COUNT] =
-{
-	{ 245, 140, 190 },		// sweet: pink
-	{ 140, 185, 240 },		// salty: blue
-	{ 235, 215, 80 },		// sour: yellow
-	{ 245, 100, 80 },		// spicy: red
-};
 
 static const DirectX::XMFLOAT3 kQualityColor[kCook_Max] =
 {
@@ -92,22 +88,6 @@ void PlateRack_Update()
 	}
 }
 
-// Up to 5 pictures in a small heap on the plate
-static void DrawFood(const FoodData& food, float x, float y)
-{
-	static const float kHeap[5][2] = { { 0.0f, -8.0f },{ -18.0f, 2.0f },{ 18.0f, 2.0f },{ -9.0f, 14.0f },{ 10.0f, 15.0f } };
-
-	const float cx = x + PLATE_SIZE * 0.5f, cy = y + PLATE_SIZE * 0.40f;
-	const DirectX::XMFLOAT3 plate = food.bad ? DirectX::XMFLOAT3{ 0.45f, 0.25f, 0.55f } : DirectX::XMFLOAT3{ 1.0f, 1.0f, 1.0f };
-	const DirectX::XMFLOAT3 tint = food.bad ? DirectX::XMFLOAT3{ 0.30f, 0.22f, 0.32f } : DirectX::XMFLOAT3{ 1.0f, 1.0f, 1.0f };
-
-	IngredientIcon_DrawSprite(kIconPlateMain, cx, cy, PLATE_SIZE * 0.72f, plate);
-	for (size_t i = 0; i < food.icons.size() && i < 5; i++)
-	{
-		IngredientIcon_DrawSprite(food.icons[i], cx + kHeap[i][0], cy + kHeap[i][1], PLATE_SIZE * 0.32f, tint);
-	}
-}
-
 void PlateRack_Draw()
 {
 	const float y = PlateY();
@@ -128,7 +108,7 @@ void PlateRack_Draw()
 
 		if (used)
 		{
-			DrawFood(Battle_GetSlot(i), x, y);
+			DishPicture_DrawSprite(Battle_GetSlot(i), x + PLATE_SIZE * 0.5f, y + PLATE_SIZE * PICTURE_Y, PICTURE_SIZE);
 			p.color = kQualityColor[Battle_GetSlotQuality(i)];
 			p.alpha = 1.0f;
 			Sprite_Draw(g_TexWhite, x, y + PLATE_SIZE + 2.0f, PLATE_SIZE, QUALITY_H, p);
@@ -169,18 +149,16 @@ void PlateRack_DrawText()
 			Canvas_Text(x + 6.0f, y + 2.0f, "Next", { 255, 215, 60 }, 15.0f);
 		}
 
-		// One number per taste it has, down the right side
-		const Taste t = TasteOf(food);
-		float ty = y + 2.0f;
-		for (int k = 0; k < TASTE_COUNT; k++)
+		if (DishPicture_IsPainting(food))
 		{
-			if (t.value[k] > 0)
-			{
-				char value[8];
-				snprintf(value, sizeof(value), "%d", t.value[k]);
-				Canvas_Text(x + PLATE_SIZE - (t.value[k] >= 10 ? 21.0f : 13.0f), ty, value, kTasteColor[k], 17.0f);
-				ty += 18.0f;
-			}
+			Canvas_Text(x + 6.0f, y - 18.0f, "painting...", { 200, 190, 175 }, 13.0f);
+		}
+
+		// One number per taste it has, down the right side
+		InfoCard_DrawTasteNumbers(TasteOf(food), x + PLATE_SIZE, y + 2.0f);
+		if (PlayerMode_Get() == kInput_Inspect)
+		{
+			InfoCard_DrawDish(i, x - 5.0f, y - 44.0f - DISH_CARD_H);
 		}
 	}
 

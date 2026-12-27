@@ -60,3 +60,16 @@ XMFLOAT3 IngredientIcon_RarityColor(int rarity)
 {
 	return kRarityColor[(rarity >= 0 && rarity < kRarity_Max) ? rarity : kRarity_Common];
 }
+
+int IngredientIcon_GetTexture()
+{
+	return g_TexIcons;
+}
+
+void IngredientIcon_GetUV(int icon, float* u, float* v, float* w, float* h)
+{
+	*w = 1.0f / COLUMNS;
+	*h = 1.0f / ROWS;
+	*u = (float)(icon % COLUMNS) * (*w);
+	*v = (float)(icon / COLUMNS) * (*h);
+}

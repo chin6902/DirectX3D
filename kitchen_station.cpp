@@ -212,7 +212,7 @@ static void DrawTicket()
 	}
 
 	// The time, with a mark where the next hidden taste shows
-	Canvas_Bar(16.0f, 108.0f, STATION_W - 32.0f, 10.0f, time / order.seconds, time < 10.0f ? kRed : kInkLight);
+	Canvas_Bar(16.0f, 108.0f, STATION_W - 32.0f, 10.0f, time / Battle_GetOrderSeconds(), time < 10.0f ? kRed : kInkLight);
 	if (anyHidden)
 	{
 		for (float mark : { 0.6f, 0.3f })

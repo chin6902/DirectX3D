@@ -28,4 +28,7 @@ void IngredientIcon_DrawBillboard(int icon, const DirectX::XMFLOAT3& position, f
 // The colour of a rarity: white, blue, gold
 DirectX::XMFLOAT3 IngredientIcon_RarityColor(int rarity);
 
+int IngredientIcon_GetTexture();
+void IngredientIcon_GetUV(int icon, float* u, float* v, float* w, float* h);
+
 #endif

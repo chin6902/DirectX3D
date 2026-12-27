@@ -24,7 +24,7 @@ static constexpr float INSPECT_COOLDOWN = 1.0f;		// between two holds
 static const float kModeTimeScale[kInput_Max] = {
 	1.0f,   // kInput_Explore
 	0.2f,   // kInput_Focus
-	1.0f,   // kInput_Cooking
+	0.3f,   // kInput_Cooking
 	0.25f,  // kInput_Inspect
 };
 

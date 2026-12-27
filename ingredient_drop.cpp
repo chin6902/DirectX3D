@@ -9,6 +9,7 @@ LastUpdate : 2026/12/25
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <vector>
 
 #include "ingredient_drop.h"
 #include "ingredient_icon.h"
@@ -24,6 +25,7 @@ LastUpdate : 2026/12/25
 #include "player_mode.h"
 #include "game_battle.h"
 #include "basket.h"
+#include "info_card.h"
 #include "Ingredient.h"
 
 using namespace DirectX;
@@ -35,21 +37,22 @@ static constexpr float SPAWN_EVERY = 2.0f;
 static constexpr float FIRST_EVERY = 0.4f;		// quicker until the stage is filled once
 static constexpr float FALL_TIME = 1.2f;
 static constexpr float FALL_HEIGHT = 9.0f;
-static constexpr float LIFE = 30.0f;
-static constexpr float BLINK_TIME = 5.0f;		// blinks before it disappears
+static constexpr float LIFE = 50.0f;
+static constexpr float LIFE_SPREAD = 10.0f;		// 40 to 60 seconds, so they don't all disappear together
+static constexpr float BLINK_TIME = 6.0f;		// blinks before it disappears
 static constexpr float TOSS_LIFE = 3.0f;
 static constexpr float TOSS_DISTANCE = 1.5f;
 static constexpr float TOSS_LOCK = 0.5f;		// can't be taken again for this long
 static constexpr float PICK_RADIUS = 0.8f;
-static constexpr float NEAR_PLAYER = 6.0f;		// falls 6 to 16 units from the player
-static constexpr float FAR_PLAYER = 16.0f;
+static constexpr float NEAR_PLAYER = 6.0f;		// falls 6 to 20 units from the player
+static constexpr float FAR_PLAYER = 20.0f;
 static constexpr float BOSS_SPACE = 6.0f;
 static constexpr float EDGE_SPACE = 2.0f;
-static constexpr float SPACE_BETWEEN = 3.0f;
+static constexpr float SPACE_BETWEEN = 6.0f;
 static constexpr float FLOAT_HEIGHT = 0.9f;
 static constexpr float ICON_SIZE = 1.1f;
-static constexpr float LABEL_W = 164.0f;
-static constexpr float LABEL_H = 122.0f;
+static constexpr float LABEL_GAP = 6.0f;			// pixels between two labels
+static constexpr float LABEL_EASE = 0.25f;		// how fast a label slides to its new place
 
 struct FieldItem
 {
@@ -61,6 +64,11 @@ struct FieldItem
 	float age = 0.0f;			// seconds on the ground
 	float life = LIFE;
 	bool  locked = false;		// just tossed: can't be taken again at once
+	bool  labelled = false;		// had a label in the last frame
+	float labelX = 0.0f;		// where the label is now, seen from its normal place
+	float labelY = 0.0f;
+	float placeX = 0.0f;		// where it slides to
+	float placeY = 0.0f;
 };
 
 static FieldItem    g_Items[MAX_ITEMS];
@@ -70,14 +78,6 @@ static float g_SpawnTimer = 0.0f;
 static bool  g_FirstFill = true;
 static float g_Time = 0.0f;
 static int   g_TexRing = -1;
-
-static const CanvasColor kTasteColor[TASTE_COUNT] =
-{
-	{ 235, 120, 170 },		// sweet: pink
-	{ 120, 160, 210 },		// salty: blue
-	{ 220, 195, 50 },		// sour: yellow
-	{ 220, 75, 55 },		// spicy: red
-};
 
 static float Random(float low, float high)
 {
@@ -150,6 +150,7 @@ static void Spawn(const Taste& missing)
 			f->active = true;
 			f->x = x;
 			f->z = z;
+			f->life = LIFE + Random(-LIFE_SPREAD, LIFE_SPREAD);
 			if (TasteTotal(missing) > 0)
 			{
 				g_Director.sinceHelp = 99;		// don't wait for the "1 in 3": this one helps
@@ -334,51 +335,128 @@ void IngredientDrop_DrawBillboards()
 	}
 }
 
-// x, y: the top left corner
-static void DrawLabel(const Ingredient& item, float x, float y)
+// ============================================================
+// Labels (Inspect). They must not cover each other.
+// ============================================================
+struct Rect
 {
-	const XMFLOAT3 c = IngredientIcon_RarityColor(item.rarity);
-	Canvas_Begin(x, y);
-	Canvas_Panel(LABEL_W, LABEL_H, { 20, 24, 30, 225 }, { (unsigned char)(c.x * 255), (unsigned char)(c.y * 255), (unsigned char)(c.z * 255) });
-	Canvas_Text(10.0f, 6.0f, item.name.c_str(), { 250, 245, 235 }, 19.0f);
-	Canvas_Text(10.0f, 27.0f, item.role == kRole_Main ? "Main ingredient" : "Seasoning",
-		item.role == kRole_Main ? CanvasColor{ 242, 196, 109 } : CanvasColor{ 200, 190, 175 }, 14.0f);
+	float x, y, w, h;
+};
 
-	for (int k = 0; k < TASTE_COUNT; k++)
+static bool IsOverlap(const Rect& a, const Rect& b)
+{
+	return a.x < b.x + b.w + LABEL_GAP && b.x < a.x + a.w + LABEL_GAP &&
+		a.y < b.y + b.h + LABEL_GAP && b.y < a.y + a.h + LABEL_GAP;
+}
+
+// The parts of the screen that belong to the UI: ticket and note, basket cards, dish cards
+static const Rect kReserved[] =
+{
+	{ SCREEN_WIDTH - 500.0f, 0.0f, 500.0f, 260.0f },
+	{ 0.0f, SCREEN_HEIGHT - 330.0f, 640.0f, 330.0f },
+	{ SCREEN_WIDTH - 440.0f, SCREEN_HEIGHT - 440.0f, 440.0f, 440.0f },
+};
+
+static bool IsPlaceFree(const Rect& r, const std::vector<Rect>& placed)
+{
+	if (r.x < 0.0f || r.y < 0.0f || r.x + r.w > SCREEN_WIDTH || r.y + r.h > SCREEN_HEIGHT)
 	{
-		const float row = 48.0f + k * 17.0f;
-		char value[8];
-		snprintf(value, sizeof(value), "%d", item.taste.value[k]);
-		Canvas_Text(10.0f, row - 2.0f, TasteName(k), { 200, 190, 175 }, 14.0f);
-		Canvas_Bar(54.0f, row + 3.0f, 80.0f, 8.0f, item.taste.value[k] / 5.0f, kTasteColor[k]);
-		Canvas_Text(142.0f, row - 2.0f, value, { 250, 245, 235 }, 14.0f);
+		return false;
 	}
-	Canvas_Begin(0.0f, 0.0f);
+	for (const Rect& u : kReserved)
+	{
+		if (IsOverlap(r, u)) return false;
+	}
+	for (const Rect& p : placed)
+	{
+		if (IsOverlap(r, p)) return false;
+	}
+	return true;
+}
+
+// The normal place, else the one from the last frame (so labels don't jump around),
+// else rings of places around it, each further away
+static bool FindPlace(const Rect& normal, const std::vector<Rect>& placed, float* dx, float* dy)
+{
+	if (IsPlaceFree(normal, placed))
+	{
+		*dx = *dy = 0.0f;
+		return true;
+	}
+	if (IsPlaceFree({ normal.x + *dx, normal.y + *dy, normal.w, normal.h }, placed))
+	{
+		return true;
+	}
+	for (int ring = 1; ring <= 8; ring++)
+	{
+		const float distance = ring * 40.0f;
+		for (int i = 0; i < 16; i++)
+		{
+			const float angle = -XM_PIDIV2 + i * XM_2PI / 16.0f;		// up first
+			const float x = cosf(angle) * distance, y = sinf(angle) * distance;
+			if (IsPlaceFree({ normal.x + x, normal.y + y, normal.w, normal.h }, placed))
+			{
+				*dx = x;
+				*dy = y;
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 void IngredientDrop_DrawLabels()
 {
 	if (PlayerMode_Get() != kInput_Inspect)
 	{
+		for (FieldItem& f : g_Items)
+		{
+			f.labelled = false;
+		}
 		return;
 	}
-	for (const FieldItem& f : g_Items)
+
+	struct Label
+	{
+		FieldItem* item;
+		float x, y;			// the ingredient on the screen
+	};
+	std::vector<Label> labels;
+	for (FieldItem& f : g_Items)
 	{
 		float x, y;
-		if (!f.active || !CameraManager_WorldToScreen({ f.x, Height(f) + 0.9f, f.z }, &x, &y))
+		if (f.active && CameraManager_WorldToScreen({ f.x, Height(f), f.z }, &x, &y) &&
+			x > 0.0f && x < SCREEN_WIDTH && y > 0.0f && y < SCREEN_HEIGHT)
 		{
-			continue;
+			labels.push_back({ &f, x, y });
 		}
-		x -= LABEL_W * 0.5f;
-		y -= LABEL_H;
+	}
 
-		// It would be hidden by the top of the screen or by the order ticket: put it under the ingredient
-		const bool onTicket = x + LABEL_W > SCREEN_WIDTH - 500.0f && y < 190.0f;
-		if (y < 0.0f || onTicket)
+	// The nearest one (lowest on the screen) chooses its place first
+	std::sort(labels.begin(), labels.end(), [](const Label& a, const Label& b) { return a.y > b.y; });
+
+	std::vector<Rect> placed;
+	for (const Label& l : labels)
+	{
+		FieldItem& f = *l.item;
+		const Rect normal = { l.x - INGREDIENT_CARD_W * 0.5f, l.y - INGREDIENT_CARD_H - 55.0f, INGREDIENT_CARD_W, INGREDIENT_CARD_H };
+		if (!FindPlace(normal, placed, &f.placeX, &f.placeY))
 		{
-			CameraManager_WorldToScreen({ f.x, Height(f) - 0.9f, f.z }, &x, &y);
-			x -= LABEL_W * 0.5f;
+			f.labelled = false;
+			continue;		// no room at all: turn the camera a little
 		}
-		DrawLabel(f.item, x, y);
+		placed.push_back({ normal.x + f.placeX, normal.y + f.placeY, normal.w, normal.h });
+
+		// Slide there, but appear at the right place
+		f.labelX += (f.placeX - f.labelX) * (f.labelled ? LABEL_EASE : 1.0f);
+		f.labelY += (f.placeY - f.labelY) * (f.labelled ? LABEL_EASE : 1.0f);
+		f.labelled = true;
+
+		const float x = normal.x + f.labelX, y = normal.y + f.labelY;
+		const XMFLOAT3 c = IngredientIcon_RarityColor(f.item.rarity);
+		Canvas_Begin(0.0f, 0.0f);
+		Canvas_Line(l.x, l.y, x + normal.w * 0.5f, y + normal.h * 0.5f,
+			{ (unsigned char)(c.x * 255), (unsigned char)(c.y * 255), (unsigned char)(c.z * 255), 200 }, 3.0f);		// which label belongs to which
+		InfoCard_DrawIngredient(f.item, x, y);
 	}
 }

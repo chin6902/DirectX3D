@@ -72,6 +72,15 @@ static const Order kOrders[] =
 	{ { 0,   3,    4,   3 },   "",   "",      90.0f,  20.0f, 1.0f,  TASTE_SOUR },
 };
 
+static const PaceRow kPace[]
+{
+	//from  boss wait  order time
+	{ 1,    18.0f,     1.5f },
+	{ 3,    14.0f,     1.3f },
+	{ 6,    10.0f,     1.15f },
+	{ 9,    7.0f,      1.0f },
+};
+
 static const int kOrderCount = sizeof(kOrders) / sizeof(kOrders[0]);
 static const char* const kTasteNames[TASTE_COUNT] = { "sweet", "salty", "sour", "spicy" };
 
@@ -112,6 +121,20 @@ const Order& GetOrder(int index)
 	}
 
 	return kOrders[index];
+}
+
+const PaceRow& GetPace(int orderNumber)
+{
+	const PaceRow* found = &kPace[0];
+	for (const PaceRow& row : kPace)
+	{
+		if (orderNumber >= row.fromOrder)
+		{
+			found = &row;
+		}
+	}
+
+	return *found;
 }
 
 float CookMultiplier(CookQuality quality)

@@ -68,6 +68,7 @@ LastUpdate : 2026/06/24
 #include "serve_popup.h"
 #include "ground_wave.h"
 #include "pot_attack.h"
+#include "dish_picture.h"
 
 using namespace DirectX;
 
@@ -158,6 +159,7 @@ void Game_Initialize()
 	CircleShadow_Initialize();
 	IngredientDrop_Initialize();
 	IngredientIcon_Initialize();
+	DishPicture_Initialize();
 	Basket_Initialize();
 	ServePopup_Initialize();
 
@@ -201,6 +203,7 @@ void Game_Finalize()
 	GamePlayerBullet_Finalize();
 
 	Basket_Finalize();
+	DishPicture_Finalize();
 	IngredientIcon_Finalize();
 	IngredientDrop_Finalize();
 	CircleShadow_Finalize();
@@ -279,6 +282,7 @@ void Game_Update(float delta_time)
 		GamePlayerBullet_Update(world_dt);
 		Projectile_Update(world_dt);
 		Battle_Update(world_dt);
+		DishPicture_Update();
 		Basket_Update(delta_time);
 		PlateRack_Update();
 

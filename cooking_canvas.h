@@ -46,4 +46,6 @@ void Canvas_Cylinder(float x, float top_y, float rx, float depth, CanvasColor si
 void Canvas_Bowl(float x, float rim_y, float rx, float depth, CanvasColor outside, CanvasColor inside);
 void Canvas_Slab(float cx, float top_y, float w, float h, float depth, CanvasColor top);	
 
+void Canvas_Image(int texture_id, float cx, float cy, float w, float h, float u, float v, float uw, float vh, CanvasColor tint);
+
 #endif

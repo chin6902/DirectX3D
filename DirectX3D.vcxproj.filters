@@ -351,6 +351,15 @@
     <ClInclude Include="food\DishMaker.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="info_card.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="dish_picture.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="food\ImageService.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="draw_primitives.cpp">
@@ -648,6 +657,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="food\DishMaker.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="info_card.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="dish_picture.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="food\ImageService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

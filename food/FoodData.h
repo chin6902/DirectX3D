@@ -49,6 +49,8 @@ struct FoodData
     int            harmony = 10;
 	bool           bad = false;
     vector<int>    icons;
+    string         recipe;
+    int            badLook = 0;
 };
 
 

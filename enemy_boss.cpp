@@ -32,7 +32,6 @@ static constexpr float BOSS_MODEL_SCALE = 0.01f;
 static constexpr int   BOSS_BODY_HP = 1;      
 
 static constexpr float FIRST_WAIT = 3.0f;		// after the first dish lands
-static constexpr float COOLDOWN = 5.0f;			// between attacks
 static constexpr float CROUCH_TIME = 0.8f;		// the warning before the jump
 static constexpr float JUMP_TIME = 1.0f;
 static constexpr float JUMP_HEIGHT = 6.0f;
@@ -115,7 +114,7 @@ public:
 		boss.ApplyPhysics(delta_time);
 		if (m_Time >= REST_TIME)
 		{
-			boss.ChangeState(std::make_unique<BossIdle>(COOLDOWN));
+			boss.ChangeState(std::make_unique<BossIdle>(Battle_GetBossWait()));
 		}
 	}
 	const char* GetName() const override { return "Rest (opening)"; }
@@ -166,7 +165,7 @@ public:
 		boss.ApplyPhysics(delta_time);
 		if (m_Time >= CHANCE_TIME)
 		{
-			boss.ChangeState(std::make_unique<BossIdle>(COOLDOWN));
+			boss.ChangeState(std::make_unique<BossIdle>(Battle_GetBossWait()));
 		}
 	}
 	const char* GetName() const override { return "Chance (opening)"; }
@@ -241,7 +240,7 @@ public:
 		}
 		else if (m_Time >= SPIT_WINDUP + SPIT_RECOVER)
 		{
-			boss.ChangeState(std::make_unique<BossIdle>(COOLDOWN * 0.5f));
+			boss.ChangeState(std::make_unique<BossIdle>(Battle_GetBossWait() * 0.5f));
 		}
 	}
 	const char* GetName() const override { return "Spit"; }

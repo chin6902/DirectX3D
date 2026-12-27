@@ -23,6 +23,7 @@ LastUpdate : 2026/12/25
 #include "food_system.h"
 #include "game_battle.h"
 #include "AIService.h"
+#include "info_card.h"
 
 static constexpr float SLOT = 84.0f;
 static constexpr float GAP = 8.0f;
@@ -266,6 +267,17 @@ void Basket_DrawText()
 		const char key[2] = { (char)('1' + i), '\0' };
 		Canvas_Text(x + 5.0f, TOP + 2.0f, key, g_Slots[i].picked ? CanvasColor{ 255, 215, 60 } : CanvasColor{ 160, 165, 175 }, 16.0f);
 		Canvas_Text(x + 5.0f, TOP + SLOT - 18.0f, g_Slots[i].item.name.c_str(), { 245, 240, 230 }, 13.0f);
+		InfoCard_DrawTasteNumbers(g_Slots[i].item.taste, x + SLOT - 3.0f, TOP + 2.0f);
+	}
+
+	if (PlayerMode_Get() == kInput_Inspect && !g_Slots.empty())
+	{
+		const float cardY = TOP - 44.0f - BASKET_CARD_H;
+		for (int i = 0; i < (int)g_Slots.size(); i++)
+		{
+			InfoCard_DrawBasketItem(g_Slots[i].item, LEFT + i * (SLOT + GAP) - 2.0f, cardY, SLOT + 4.0f);
+		}
+		InfoCard_DrawTotal(GetChosen(), LEFT - 2.0f, cardY - 38.0f);
 	}
 
 	// The typing chance: three dots, then the key
