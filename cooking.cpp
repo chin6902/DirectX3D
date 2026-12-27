@@ -168,8 +168,7 @@ void Cooking_Update(float real_delta_time)
 
 	if (!g_Game)
 	{
-		// The player decides when: C, when it is quiet
-		if (g_HasFood && InputKeyboard_IsTrigger(KK_C))
+		if (g_HasFood)
 		{
 			g_Game = CookingGame_CreateFor(g_Food);
 			g_HasPrev = false;
