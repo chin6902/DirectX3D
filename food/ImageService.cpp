@@ -25,7 +25,7 @@ static const char* kImageModel = "gpt-image-2.6-flare";     // the fast one
 static const char* kImageQuality = "low";
 static const char* kImageSize = "1024x1024";
 static const int   kImageTimeoutMs = 90000;
-static const int   kPictureVersion = 1;                     // raise it to draw every dish again
+static const int   kPictureVersion = 2;                     // raise it to draw every dish again
 
 // ============================================================
 // The question
@@ -37,7 +37,7 @@ struct ServedRow
 };
 static const ServedRow kServed[] =
 {
-    { "fry",   "stir-fried or deep-fried, golden and glossy, on a round white plate" },
+    { "fry",   "stir-fried or deep-fried, golden, on a round white plate" },
     { "boil",  "in light broth in a deep round bowl" },
     { "stew",  "simmered in thick sauce in a small black pot" },
     { "grill", "grilled with dark grill marks on a black iron plate" },
@@ -78,7 +78,10 @@ string DishPicturePrompt(const FoodData& dish, const vector<Ingredient>& items)
         "The " + mainName + " is the star: big, in the middle, and easy to recognize as a cooked part of the dish. "
         "The other ingredients are mixed in as pieces, sauce or topping. "
         "Do not show raw ingredients lying next to each other. "
-        "Bold dark outlines, simple soft shading, warm bright colors, seen from slightly above. "
+        "Style: hand-drawn cartoon food, a drawing and not a photo. "
+        "Bold dark outlines, slightly rounded shapes, simple soft shading, warm bright colors, "
+        "a small white highlight, no realistic fine textures. "
+        "Seen from slightly above. "
         "The whole dish is visible and fills the picture. "
         "Only the dish: no text, no hands, no people, no table. Transparent background.";
 }

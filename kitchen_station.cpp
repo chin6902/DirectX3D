@@ -20,6 +20,7 @@ LastUpdate : 2026/12/15
 #include "basket.h"
 #include "plate_rack.h"
 #include "ingredient_drop.h"
+#include "dish_picture.h"
 
 // --- Layout
 static constexpr float STATION_W = 480.0f;
@@ -29,11 +30,12 @@ static constexpr float TICKET_H = 170.0f;
 static constexpr float WORK_Y = TICKET_H + 12.0f;
 static constexpr float WORK_H = PANEL_H + 48.0f;
 static constexpr float INPUT_H = 250.0f;
+static constexpr float RESULT_H = 330.0f;
 static constexpr float GAME_X = (STATION_W - PANEL_W) * 0.5f;
 static constexpr float GAME_Y = 8.0f;
 
 static constexpr float SLIDE_SECONDS = 0.15f;
-static constexpr float RESULT_SECONDS = 2.0f;
+static constexpr float RESULT_SECONDS = 3.0f;
 static constexpr float NOTE_SECONDS = 2.0f;
 static constexpr float NOTE_H = 56.0f;
 
@@ -64,6 +66,7 @@ static float       g_Slide = 0.0f;
 static float       g_ResultTimer = 0.0f;
 static WorkContent g_Content = kWork_Input;
 static InputMode   g_PrevMode = kInput_Explore;
+static bool		   g_WasPlating = false;
 static bool        g_WasWaiting = false;
 static float       g_NoteTimer = 0.0f;
 
@@ -85,6 +88,7 @@ void KitchenStation_Initialize()
 	g_ResultTimer = 0.0f;
 	g_Content = kWork_Input;
 	g_PrevMode = kInput_Explore;
+	g_WasPlating = false;
 	g_WasWaiting = false;
 	g_NoteTimer = 0.0f;
 }
@@ -97,6 +101,7 @@ void KitchenStation_Finalize()
 void KitchenStation_Update(float real_delta_time)
 {
 	const InputMode mode = PlayerMode_Get();
+	const bool plating = Cooking_IsPlating();
 
 	if (mode == kInput_Focus)
 	{
@@ -107,16 +112,17 @@ void KitchenStation_Update(float real_delta_time)
 	{
 		g_Content = kWork_Cooking;
 	}
-	else if (g_PrevMode == kInput_Cooking)
+	else if (!plating && (g_WasPlating || g_PrevMode == kInput_Cooking))
 	{
-		g_Content = kWork_Result;		// cooking just ended: show how it went
+		g_Content = kWork_Result;		
 		g_ResultTimer = RESULT_SECONDS;
 	}
 	g_PrevMode = mode;
+	g_WasPlating = plating;
 
 	// The dish ended before cooking (refused, cancelled): show the message for a moment.
 	const bool waiting = Cooking_IsActive() && !Cooking_IsCooking();
-	if (g_WasWaiting && !waiting && !Cooking_IsCooking())
+	if (g_WasWaiting && !waiting && !Cooking_IsCooking() && g_ResultTimer <= 0.0f)
 	{
 		g_NoteTimer = NOTE_SECONDS;
 	}
@@ -247,9 +253,10 @@ static void DrawResultCard()
 		return;
 	}
 
-	Canvas_Text(24.0f, 16.0f, dish->name.c_str(), { 255, 230, 160 }, 28.0f);
-	Canvas_Text(24.0f, 52.0f, dish->nameJa.c_str(), { 200, 190, 175 }, 18.0f);
-	Canvas_Text(24.0f, 84.0f, dish->description.c_str(), { 245, 245, 245 }, 18.0f, STATION_W - 48.0f);
+	DishPicture_DrawCanvas(*dish, STATION_W * 0.5f, 96.0f, 190.0f);
+	Canvas_Text(24.0f, 166.0f, dish->name.c_str(), { 255, 230, 160 }, 28.0f);
+	Canvas_Text(24.0f, 200.0f, dish->nameJa.c_str(), { 200, 190, 175 }, 18.0f);
+	Canvas_Text(24.0f, 226.0f, dish->description.c_str(), { 245, 245, 245 }, 16.0f, STATION_W - 48.0f);
 
 	const Taste taste = TasteOf(*dish);
 	char text[32];
@@ -258,13 +265,13 @@ static void DrawResultCard()
 	{
 		if (taste.value[k] > 0)
 		{
-			Canvas_Box(x + 48.0f, 163.0f, 96.0f, 26.0f, 0.0f, kTasteColor[k]);
+			Canvas_Box(x + 48.0f, 281.0f, 96.0f, 24.0f, 0.0f, kTasteColor[k]);
 			snprintf(text, sizeof(text), "%s %d", TasteName(k), taste.value[k]);
-			Canvas_Text(x + 8.0f, 153.0f, text, { 255, 255, 255 });
+			Canvas_Text(x + 8.0f, 272.0f, text, { 255, 255, 255 });
 			x += 106.0f;
 		}
 	}
-	Canvas_Text(24.0f, 200.0f, Battle_GetMessage(), { 200, 190, 175 }, 18.0f, STATION_W - 48.0f);
+	Canvas_Text(24.0f, 300.0f, Battle_GetMessage(), { 200, 190, 175 }, 17.0f, STATION_W - 48.0f);
 }
 
 // Under the ticket, while the work card is folded: what is cooking, or how it ended.
@@ -280,7 +287,7 @@ static void DrawNote()
 	Canvas_Panel(STATION_W, NOTE_H, kCard, kBrass);
 	if (waiting)
 	{
-		Canvas_Text(16.0f, 6.0f, "The chef is thinking...", { 255, 230, 160 }, 22.0f);
+		Canvas_Text(16.0f, 6.0f, Cooking_IsPlating() ? "Plating your dish..." : "The chef is thinking...", { 255, 230, 160 }, 22.0f);
 		Canvas_Text(16.0f, 33.0f, Cooking_GetIngredientNames(), { 190, 180, 165 }, 15.0f);
 	}
 	else
@@ -313,7 +320,8 @@ void KitchenStation_Draw()
 	const float left = WorkLeft();
 	const float top = MARGIN + WORK_Y;
 	Canvas_Begin(left, top);
-	Canvas_Panel(STATION_W, (g_Content == kWork_Cooking) ? WORK_H : INPUT_H, kCard, kBrass);
+	const float height = (g_Content == kWork_Cooking) ? WORK_H : (g_Content == kWork_Result) ? RESULT_H : INPUT_H;
+	Canvas_Panel(STATION_W, height, kCard, kBrass);
 
 	switch (g_Content)
 	{

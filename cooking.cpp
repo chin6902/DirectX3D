@@ -18,12 +18,14 @@ LastUpdate : 2026/12/10
 #include "food_system.h"
 #include "AIService.h"
 #include "game_battle.h"
+#include "game_audio.h"
 #include "kitchen_station.h"
 #include "DishMaker.h"
 #include "dish_picture.h"
 
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
+static constexpr float PLATE_SECONDS = 15.0f;		// the longest wait for the AI's picture
 
 static bool     g_Active = false;
 static int      g_RequestId = -1;
@@ -35,15 +37,23 @@ static bool     g_Finished = false;
 
 static std::unique_ptr<CookingGame> g_Game;
 
+// Plating: the minigame is over, the dish waits for its picture
+static bool        g_Plating = false;
+static float       g_PlateTime = 0.0f;
+static CookQuality g_Quality = kCook_Good;
+
 // The mouse, last frame 
 static float g_PrevX = 0.0f, g_PrevY = 0.0f;
 static bool  g_HasPrev = false;
+
+//static const SoundId kDishSound[] = { SND_DISH_BAD, SND_DISH_GOOD, SND_DISH_PERFECT };		// CookQuality
 
 static void End()
 {
 	g_Active = false;
 	g_RequestId = -1;
 	g_Game.reset();
+	g_Plating = false;
 }
 
 static void PutOnRack(const FoodData& food, CookQuality quality)
@@ -59,6 +69,7 @@ static void PutOnRack(const FoodData& food, CookQuality quality)
 		message = "The dish rack is full! " + food.name + " was thrown away.";
 	}
 
+	//GameAudio_Play(kDishSound[quality]);
 	Battle_SetMessage(message.c_str());
 	End();
 }
@@ -69,6 +80,7 @@ static void OnFood(const FoodData& food)
 	{
 		// Can't be eaten: no minigame, it lands on the rack as it is
 		Battle_AddDish(food, kCook_Bad);
+		//GameAudio_Play(SND_DISH_BAD);
 		const std::string message = food.name + "! " + food.reason;
 		Battle_SetMessage(message.c_str());
 		End();
@@ -84,6 +96,30 @@ static CookQuality Grade(float total)
 	if (total >= GRADE_PERFECT) return kCook_Perfect;
 	if (total >= GRADE_GOOD)    return kCook_Good;
 	return kCook_Bad;
+}
+
+static void StartPlating(CookQuality quality)
+{
+	g_Quality = quality;
+	g_Plating = true;
+	g_PlateTime = 0.0f;
+	g_Game.reset();		// the player can walk again
+}
+
+static void UpdatePlating(float real_delta_time)
+{
+	g_PlateTime += real_delta_time;
+	if (DishPicture_IsPainting(g_Food) && g_PlateTime < PLATE_SECONDS)
+	{
+		return;
+	}
+
+	// Too slow, failed or offline: this dish keeps our own picture, even if the AI's comes later
+	if (!DishPicture_HasPicture(g_Food))
+	{
+		g_Food.recipe.clear();
+	}
+	PutOnRack(g_Food, g_Quality);
 }
 
 static CookingInput ReadInput(float dt)
@@ -148,6 +184,12 @@ void Cooking_Update(float real_delta_time)
 {
 	if (!g_Active) return;
 
+	if (g_Plating)
+	{
+		UpdatePlating(real_delta_time);
+		return;		// before Backspace: a cooked dish can't be cancelled
+	}
+
 	if (InputKeyboard_IsTrigger(KK_BACK))
 	{
 		Cooking_Cancel();
@@ -180,7 +222,7 @@ void Cooking_Update(float real_delta_time)
 
 	if (g_Game->IsDone())
 	{
-		PutOnRack(g_Food, Grade(g_Game->GetScore()));
+		StartPlating(Grade(g_Game->GetScore()));
 	}
 }
 
@@ -253,14 +295,9 @@ const FoodData* Cooking_GetFinished()
 	return g_Finished ? &g_Food : nullptr;
 }
 
-bool Cooking_IsReady()
+bool Cooking_IsPlating()
 {
-	return g_Active && g_HasFood && !g_Game;
-}
-
-const FoodData* Cooking_GetDish()
-{
-	return (g_Active && g_HasFood) ? &g_Food : nullptr;
+	return g_Active && g_Plating;
 }
 
 bool Cooking_IsActive()

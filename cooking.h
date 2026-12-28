@@ -21,8 +21,7 @@ bool Cooking_Start(const std::vector<Ingredient>& items);
 void Cooking_Update(float real_delta_time);
 void Cooking_Cancel();
 bool Cooking_IsActive();
-bool Cooking_IsReady();						// the AI has answered: C starts the minigame
-const FoodData* Cooking_GetDish();			// the dish that is ready or being cooked, or nullptr
+bool Cooking_IsPlating();					// the minigame is over, the dish waits for its picture
 bool Cooking_IsCooking();
 bool Cooking_IsWaitingForAI();
 const char* Cooking_GetIngredientNames();	// "Beef, Chili, Salt", while it cooks

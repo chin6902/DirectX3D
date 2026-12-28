@@ -36,7 +36,7 @@ int main()
         // one or two dishes from each cuisine
         { "ラーメン",                                    "dish", "japanese", "ramen", "boil" },
         { "カレーライス",                                "dish", "japanese", "" },   \
-        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   s
+        { "麻婆豆腐",                                    "dish", "chinese", "mapo tofu", "" },   
         { "四川火鍋",                                    "dish", "chinese", "" },
         { "kimchi",                                     "dish", "korean", "kimchi", "raw" },
         { "bibimbap",                                   "dish", "korean", "" },

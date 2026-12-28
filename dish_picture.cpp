@@ -249,6 +249,11 @@ bool DishPicture_IsPainting(const FoodData& dish)
 	return !dish.bad && g_Painting.count(dish.recipe) > 0;
 }
 
+bool DishPicture_HasPicture(const FoodData& dish)
+{
+	return FindPicture(dish) != TEXTURE_INVALID_ID;
+}
+
 void DishPicture_DrawSprite(const FoodData& dish, float cx, float cy, float size)
 {
 	for (const Piece& p : BuildPieces(dish, cx, cy, size))

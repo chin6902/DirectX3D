@@ -149,11 +149,6 @@ void PlateRack_DrawText()
 			Canvas_Text(x + 6.0f, y + 2.0f, "Next", { 255, 215, 60 }, 15.0f);
 		}
 
-		if (DishPicture_IsPainting(food))
-		{
-			Canvas_Text(x + 6.0f, y - 18.0f, "painting...", { 200, 190, 175 }, 13.0f);
-		}
-
 		// One number per taste it has, down the right side
 		InfoCard_DrawTasteNumbers(TasteOf(food), x + PLATE_SIZE, y + 2.0f);
 		if (PlayerMode_Get() == kInput_Inspect)
@@ -165,6 +160,6 @@ void PlateRack_DrawText()
 	if (Cooking_IsActive() && count < INVENTORY_SIZE)
 	{
 		DrawWaitCircle(PlateX(count) + PLATE_SIZE * 0.5f, y + PLATE_SIZE * 0.42f);
-		Canvas_Text(PlateX(count) + 34.0f, y + PLATE_SIZE - 26.0f, "Cooking", { 200, 190, 175 }, 15.0f);
+		Canvas_Text(PlateX(count) + 34.0f, y + PLATE_SIZE - 26.0f, Cooking_IsPlating() ? "Plating" : "Cooking", { 200, 190, 175 }, 15.0f);
 	}
 }
