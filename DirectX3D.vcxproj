@@ -200,6 +200,7 @@
     <ClInclude Include="flipbook_animation.h" />
     <ClInclude Include="food\AIService.h" />
     <ClInclude Include="food\BattleRules.h" />
+    <ClInclude Include="food\DishForm.h" />
     <ClInclude Include="food\DishMaker.h" />
     <ClInclude Include="food\FoodCache.h" />
     <ClInclude Include="food\FoodData.h" />
@@ -310,6 +311,7 @@
     <ClCompile Include="flipbook_animation.cpp" />
     <ClCompile Include="food\AIService.cpp" />
     <ClCompile Include="food\BattleRules.cpp" />
+    <ClCompile Include="food\DishForm.cpp" />
     <ClCompile Include="food\DishMaker.cpp" />
     <ClCompile Include="food\FoodCache.cpp" />
     <ClCompile Include="food\FoodData.cpp" />

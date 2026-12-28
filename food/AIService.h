@@ -29,6 +29,7 @@
 #include "FoodCache.h"
 #include "FoodFallback.h"
 #include "DishMaker.h"
+#include "DishForm.h"
 
 struct FoodResult
 {
@@ -63,6 +64,7 @@ private:
         string word;
         string key;
         vector<Ingredient> items;   // empty: judge the word. Filled: make a dish
+        vector<const DishForm*> forms;  // the AI chooses one of these
     };
     struct Response     // raw result from the worker
     {
@@ -95,6 +97,9 @@ private:
     FoodCache          m_cache;
     FoodFallback       m_fallback;
     int                m_nextId = 1;
+    deque<string>      m_recentForms;   // of the last dishes
+
+    void RememberForm(const FoodData& food);
 
     // Written once in Start() BEFORE the worker thread exists, then only read.
     // That is why the worker may read it without a lock.

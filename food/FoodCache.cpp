@@ -2,7 +2,7 @@
 #include <fstream>
 #include <filesystem>
 
-static const int kCacheVersion = 14;
+static const int kCacheVersion = 15;
 
 void FoodCache::Load(const string& path)
 {
@@ -109,7 +109,7 @@ void FoodCache::Save() const
 
     for (auto& [key, alias] : m_aliases)
     {
-        root["aliases"][key] = { {"id", alias.id}, {"name", alias.name} };
+        root["aliases"][key] = { { "id", alias.id },{ "name", alias.name } };
     }
 
     for (auto& [key, food] : m_foods)

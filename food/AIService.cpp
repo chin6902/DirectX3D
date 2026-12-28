@@ -76,6 +76,21 @@ int AIService::Request(const string& word)
     return id;
 }
 
+static const size_t kRememberForms = 8;
+
+void AIService::RememberForm(const FoodData& food)
+{
+    if (food.form.empty())
+    {
+        return;         // an offline dish has none
+    }
+    m_recentForms.push_back(food.form);
+    if (m_recentForms.size() > kRememberForms)
+    {
+        m_recentForms.pop_front();
+    }
+}
+
 int AIService::RequestDish(const vector<Ingredient>& items)
 {
     if (items.empty() || items.size() > kMaxRecipe)
@@ -92,13 +107,14 @@ int AIService::RequestDish(const vector<Ingredient>& items)
     if (m_cache.Find(key, cached))
     {
         FinishDish(cached, items);
+        RememberForm(cached);
         m_ready.push_back({ id, word, cached, "" });
         return id;
     }
 
     {
         lock_guard<mutex> lock(m_mutex);
-        m_jobs.push_back({ id, word, key, items });
+        m_jobs.push_back({ id, word, key, items, OfferDishForms(items, m_recentForms) });
     }
     m_pending++;
     m_cv.notify_one();
@@ -139,6 +155,7 @@ bool AIService::PollResult(FoodResult& out)
             m_cache.AddRecipe(r.key, r.food);   // saved as the AI said it, before our rules
             out.food = r.food;
             FinishDish(out.food, r.items);
+            RememberForm(out.food);
         }
         else
         {
@@ -218,7 +235,7 @@ bool AIService::CallBackend(const Job& job, FoodData& out, string& error)
     }
 
     const bool cooking = !job.items.empty();
-    string  body = cooking ? BuildDishRequestBody(job.items) : BuildOpenAiRequestBody(job.word);
+    string  body = cooking ? BuildDishRequestBody(job.items, job.forms) : BuildOpenAiRequestBody(job.word);
     wstring headers = BuildOpenAiHeaders(m_apiKey);
 
     HttpResult http = HttpPostJson(kOpenAiHost, kOpenAiPath, headers, body, 15000);

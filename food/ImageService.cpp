@@ -25,7 +25,7 @@ static const char* kImageModel = "gpt-image-2.6-flare";     // the fast one
 static const char* kImageQuality = "low";
 static const char* kImageSize = "1024x1024";
 static const int   kImageTimeoutMs = 90000;
-static const int   kPictureVersion = 2;                     // raise it to draw every dish again
+static const int   kPictureVersion = 3;                     // raise it to draw every dish again
 
 // ============================================================
 // The question
@@ -43,6 +43,13 @@ static const ServedRow kServed[] =
     { "grill", "grilled with dark grill marks on a black iron plate" },
     { "bake",  "baked with a golden crust in an oval baking dish" },
     { "raw",   "fresh and neatly sliced on a flat blue plate" },
+};
+
+// The colors around the food, so two pies don't look the same
+static const char* const kDishware[] =
+{
+    "white with a thin blue rim", "deep red", "dark blue with small white dots", "warm yellow",
+    "mint green", "black with a gold rim", "brown wood and clay", "light pink with flowers",
 };
 
 string DishPictureFile(const string& recipeKey)
@@ -71,11 +78,19 @@ string DishPicturePrompt(const FoodData& dish, const vector<Ingredient>& items)
         }
     }
 
+    // The form knows better than the method how it looks
+    string shape = "Served " + how + ". ";
+    if (const DishForm* form = FindDishForm(dish.form))
+    {
+        shape = "It is clearly recognizable as " + string(form->name) + ": " + form->look + ". "
+            "Where no color is given, plates, bowls and cloths are " + kDishware[(HashString(dish.recipe) >> 4) % size(kDishware)] + ". ";
+    }
+
     return "One finished, cooked dish as an icon for a cartoon cooking game. "
         "The dish: " + dish.name + ". " + dish.description + " "
         "Cooked from: " + RecipeNames(items) + ". "
-        "Served " + how + ". "
-        "The " + mainName + " is the star: big, in the middle, and easy to recognize as a cooked part of the dish. "
+        + shape +
+        "The " + mainName + " is the star: big and easy to recognize as a part of this dish. "
         "The other ingredients are mixed in as pieces, sauce or topping. "
         "Do not show raw ingredients lying next to each other. "
         "Style: hand-drawn cartoon food, a drawing and not a photo. "

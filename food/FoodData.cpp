@@ -1,6 +1,6 @@
 /*============================================================================
 Contents   :  [FoodData.cpp]
-              
+
 Author     : Chin Qing You
 LastUpdate : 2026/04/15
 -----------------------------------------------------------------------------
@@ -13,14 +13,14 @@ const vector<string>& FoodKinds()
 {
     static const vector<string> kinds =
     {
-        "dish",         
-        "signature",    
-        "ingredient",   
-        "drink",        
-        "invented",     
-        "multiple",     
-        "extra_words",  
-        "not_food"      
+        "dish",
+        "signature",
+        "ingredient",
+        "drink",
+        "invented",
+        "multiple",
+        "extra_words",
+        "not_food"
     };
     return kinds;
 }
@@ -52,9 +52,9 @@ const vector<string>& CookMethods()
 {
     static const vector<string> methods =
     {
-        "fry", 
-        "boil", 
-        "stew", 
+        "fry",
+        "boil",
+        "stew",
         "grill",
         "bake",
         "raw"
@@ -89,7 +89,7 @@ int ClampInt(int v, int lo, int hi)
 string NormalizeKey(const string& word)
 {
     string out;
-    bool lastWasSpace = true;   
+    bool lastWasSpace = true;
 
     for (unsigned char c : word)
     {
@@ -150,9 +150,9 @@ void SanitizeFood(FoodData& f)
 
     f.name = CutUtf8(f.name, 60);
     f.reason = CutUtf8(f.reason, 120);
-	f.nameJa = CutUtf8(f.nameJa, 60);
-	f.description = CutUtf8(f.description, 160);
-	f.harmony = ClampInt(f.harmony, 0, 20);
+    f.nameJa = CutUtf8(f.nameJa, 60);
+    f.description = CutUtf8(f.description, 160);
+    f.harmony = ClampInt(f.harmony, 0, 20);
 
     if (!Contains(FoodKinds(), f.kind) && f.kind != "offline")
     {
@@ -182,14 +182,14 @@ void SanitizeFood(FoodData& f)
             {
                 taste = ClampInt(taste, 0, kIngredientMaxTaste);
             }
-            base = taste;   
+            base = taste;
         }
     }
 
     f.canonical = CutUtf8(NormalizeKey(f.canonical), 60);
     if (f.isFood && f.canonical.empty())
     {
-        f.canonical = CutUtf8(NormalizeKey(f.name), 60);   
+        f.canonical = CutUtf8(NormalizeKey(f.name), 60);
     }
 
     // Keep only known tags, no duplicates, at most 8.
@@ -227,7 +227,7 @@ void SanitizeFood(FoodData& f)
         f.baseSpicy = 0;
         f.ingredients.clear();
         f.cuisine = "other";
-        f.canonical.clear();   
+        f.canonical.clear();
     }
 }
 
@@ -246,14 +246,15 @@ json FoodToJson(const FoodData& f)
     j["base_salty"] = f.baseSalty;
     j["base_sour"] = f.baseSour;
     j["base_spicy"] = f.baseSpicy;
-    j["ingredients"] = f.ingredients;       
+    j["ingredients"] = f.ingredients;
     j["cuisine"] = f.cuisine;
-	j["cook_method"] = f.cookMethod; 
+    j["cook_method"] = f.cookMethod;
     j["shape"] = f.shape;
     j["texture"] = f.texturePath;
     j["name_ja"] = f.nameJa;
     j["description"] = f.description;
     j["harmony"] = f.harmony;
+    j["form"] = f.form;
     return j;
 }
 
@@ -284,6 +285,7 @@ bool FoodFromJson(const json& j, FoodData& out)
         out.nameJa = j.value("name_ja", "");
         out.description = j.value("description", "");
         out.harmony = j.value("harmony", 10);
+        out.form = j.value("form", "");
 
         out.ingredients.clear();
         if (j.contains("ingredients") && j["ingredients"].is_array())
