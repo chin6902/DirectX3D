@@ -25,7 +25,7 @@ LastUpdate : 2026/12/10
 
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
-static constexpr float PLATE_SECONDS = 15.0f;		// the longest wait for the AI's picture
+static constexpr float PLATE_SECONDS = 18.0f;		// the longest wait for the AI's picture
 
 static bool     g_Active = false;
 static int      g_RequestId = -1;
@@ -46,7 +46,12 @@ static CookQuality g_Quality = kCook_Good;
 static float g_PrevX = 0.0f, g_PrevY = 0.0f;
 static bool  g_HasPrev = false;
 
-//static const SoundId kDishSound[] = { SND_DISH_BAD, SND_DISH_GOOD, SND_DISH_PERFECT };		// CookQuality
+static const SoundId kDishSound[] = 
+{ 
+	SND_DISH_BAD, 
+	SND_DISH_GOOD, 
+	SND_DISH_PERFECT 
+};		
 
 static void End()
 {
@@ -69,7 +74,7 @@ static void PutOnRack(const FoodData& food, CookQuality quality)
 		message = "The dish rack is full! " + food.name + " was thrown away.";
 	}
 
-	//GameAudio_Play(kDishSound[quality]);
+	GameAudio_Play(kDishSound[quality]);
 	Battle_SetMessage(message.c_str());
 	End();
 }
@@ -80,7 +85,7 @@ static void OnFood(const FoodData& food)
 	{
 		// Can't be eaten: no minigame, it lands on the rack as it is
 		Battle_AddDish(food, kCook_Bad);
-		//GameAudio_Play(SND_DISH_BAD);
+		GameAudio_Play(SND_DISH_BAD);
 		const std::string message = food.name + "! " + food.reason;
 		Battle_SetMessage(message.c_str());
 		End();

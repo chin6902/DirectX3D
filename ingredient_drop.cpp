@@ -27,6 +27,7 @@ LastUpdate : 2026/12/25
 #include "basket.h"
 #include "info_card.h"
 #include "Ingredient.h"
+#include "game_audio.h"
 
 using namespace DirectX;
 
@@ -217,6 +218,8 @@ static void UpdateItem(FieldItem& f, float delta_time)
 	{
 		IngredientDrop_Toss(pushed);
 	}
+
+	GameAudio_PlayPitched(SND_PICKUP, 0.9f + 0.08f * Basket_GetCount());		
 }
 
 void IngredientDrop_Initialize()

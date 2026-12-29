@@ -12,6 +12,7 @@ LastUpdate : 2026/12/01
 #include "BattleRules.h"
 #include "game_event.h"
 #include "projectile.h"
+#include "game_audio.h"
 
 static const float BOSS_HP = 100.0f;
 static const float PLAYER_HP = 50.0f;
@@ -34,6 +35,7 @@ static string g_Message;
 static const float kRevealAt[] = { 0.6f, 0.3f };		// a hidden taste shows at 60 % and at 30 % of the time left
 static const int   kRevealCount = sizeof(kRevealAt) / sizeof(kRevealAt[0]);
 static const float NEW_SECONDS = 2.5f;
+static const float LOW_TIME = 10.0f;
 
 static bool  g_Known[TASTE_COUNT] = {};
 static float g_NewTimer[TASTE_COUNT] = {};
@@ -61,6 +63,7 @@ static void Reveal(int taste)
 	{
 		g_Known[taste] = true;
 		g_NewTimer[taste] = NEW_SECONDS;
+		GameAudio_Play(SND_REVEAL);
 	}
 }
 
@@ -216,7 +219,13 @@ void Battle_Update(float delta_time)
 		return;
 	}
 
+	const int secondsBefore = (int)g_OrderTime;
 	g_OrderTime -= delta_time;
+
+	if (g_OrderTime < LOW_TIME && g_OrderTime > 0.0f && (int)g_OrderTime != secondsBefore)
+	{
+		GameAudio_Play(SND_TIME_LOW);
+	}
 	if (g_NextReveal < kRevealCount && g_OrderTime <= Battle_GetOrderSeconds() * kRevealAt[g_NextReveal])
 	{
 		RevealNextHidden();
@@ -225,6 +234,7 @@ void Battle_Update(float delta_time)
 	if (g_OrderTime <= 0.0f)
 	{
 		const Order& order = GetOrder(g_OrderIndex);
+		GameAudio_Play(SND_TIME_UP);
 		DamagePlayer(order.attack);
 		g_Message = "Time's up! The boss attacks you.";
 		NextOrder();
@@ -247,6 +257,7 @@ bool Battle_ServeFront()
 	g_Pending.active = true;
 	g_Pending.firstFood = dish;
 
+	GameAudio_Play(SND_SERVE);
 	Projectile_Serve(dish, 0);
 	RemoveFront();		// last: dish points at slot 0
 

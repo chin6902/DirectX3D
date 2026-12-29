@@ -22,6 +22,7 @@ LastUpdate : 2026/12/25
 #include "player_mode.h"
 #include "food_system.h"
 #include "game_battle.h"
+#include "game_audio.h"
 #include "AIService.h"
 #include "info_card.h"
 
@@ -49,6 +50,12 @@ static void SetNote(const std::string& text)
 {
 	g_Note = text;
 	g_NoteTimer = NOTE_SECONDS;
+}
+
+static void Refuse(const std::string& text)
+{
+	SetNote(text);
+	GameAudio_Play(SND_REFUSE);
 }
 
 static bool AnyPicked()
@@ -89,23 +96,24 @@ static void Cook()
 	const std::vector<Ingredient> items = GetChosen();
 	if (items.empty())
 	{
-		SetNote("The basket is empty");
+		Refuse("The basket is empty");
 	}
 	else if (!HasMain(items))
 	{
-		SetNote("Needs a main to cook");
+		Refuse("Needs a main to cook");
 	}
 	else if (Cooking_IsActive())
 	{
-		SetNote("One dish at a time");
+		Refuse("One dish at a time");
 	}
 	else if (Battle_IsRackFull())
 	{
-		SetNote("No free plate: serve or throw one away");
+		Refuse("No free plate: serve or throw one away");
 	}
 	else if (Cooking_Start(items))
 	{
 		RemoveChosen();
+		GameAudio_Play(SND_COOK_START);
 	}
 }
 
@@ -114,10 +122,12 @@ static void ThrowAway()
 	if (AnyPicked())
 	{
 		RemoveChosen();
+		GameAudio_Play(SND_THROW_AWAY);
 	}
-	else
+	else if (Battle_IsSlotUsed(0))
 	{
 		Battle_ThrowAwayFront();
+		GameAudio_Play(SND_THROW_AWAY);
 	}
 }
 
@@ -133,7 +143,7 @@ static void CheckTyped()
 	if (r->food.kind != "ingredient")
 	{
 		// A real dish is fine food, but here the player has to cook it
-		SetNote(r->food.isFood ? "Ingredients only!" : RefusalReason(r->food));
+		Refuse(r->food.isFood ? "Ingredients only!" : RefusalReason(r->food));
 		return;		// the charge is not used up
 	}
 
@@ -145,6 +155,7 @@ static void CheckTyped()
 	}
 	g_Charge = 0;		// a typed one doesn't count as a pickup
 	SetNote(typed.name + "!");
+	GameAudio_Play(SND_PICKUP);
 }
 
 void Basket_Initialize()
@@ -178,6 +189,7 @@ void Basket_Update(float real_delta_time)
 		if (InputKeyboard_IsTrigger(static_cast<Keyboard_Keys>(KK_D1 + i)))
 		{
 			g_Slots[i].picked = !g_Slots[i].picked;
+			GameAudio_PlayPitched(SND_PICK, g_Slots[i].picked ? 1.0f : 0.8f);
 			g_NoteTimer = 0.0f;		// show the normal hint again
 		}
 	}

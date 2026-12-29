@@ -21,6 +21,7 @@ LastUpdate : 2026/12/07
 #include "pot_attack.h"
 #include "ground_wave.h"
 #include "projectile.h"
+#include "game_audio.h"
 
 #ifdef _DEBUG
 #include "collision3d_debug.h"
@@ -177,6 +178,7 @@ private:
 class BossJump : public State<EnemyBoss>
 {
 public:
+	void Enter(EnemyBoss& /*boss*/) override { GameAudio_Play(SND_BOSS_JUMP); }
 	void Update(EnemyBoss& boss, float delta_time) override
 	{
 		m_Time += delta_time;
@@ -230,9 +232,10 @@ public:
 
 		if (!m_Spat)
 		{
-			boss.SetSquash(0.5f * std::min(m_Time / SPIT_WINDUP, 1.0f));	// a short "ptui" wind-up
+			boss.SetSquash(0.5f * std::min(m_Time / SPIT_WINDUP, 1.0f));	
 			if (m_Time >= SPIT_WINDUP)
 			{
+				GameAudio_Play(SND_SPIT);
 				Projectile_Spit(m_Food, boss.GetMouth(), GamePlayer_GetPosition());
 				boss.SetSquash(0.0f);
 				m_Spat = true;
@@ -359,6 +362,7 @@ std::unique_ptr<State<EnemyBoss>> EnemyBoss::NextAttack()
 void EnemyBoss::Slam()
 {
 	GroundWave_Start(m_Position.x, m_Position.z);
+	GameAudio_Play(SND_BOSS_SLAM);
 	GameExplosion_Spawn({ m_Position.x + 2.0f, m_Position.y + 0.3f, m_Position.z });
 	GameExplosion_Spawn({ m_Position.x - 2.0f, m_Position.y + 0.3f, m_Position.z });
 }

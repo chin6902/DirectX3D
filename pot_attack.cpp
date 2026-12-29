@@ -21,6 +21,7 @@ LastUpdate : 2026/12/23
 #include "game_player.h"
 #include "game_battle.h"
 #include "game_explosion.h"
+#include "game_audio.h"
 
 #ifdef _DEBUG
 #include "collision3d_debug.h"
@@ -239,6 +240,7 @@ static void UpdateDrop(Drop& d, float delta_time)
 	if (d.time >= WARN_TIME)
 	{
 		GameExplosion_Spawn({ d.x, 0.5f, d.z });
+		GameAudio_Play(SND_POT_LAND);
 		if (Collider_Overlap(GamePlayer_GetCollider(), DropCollider(d)))
 		{
 			HurtPlayer(d.x, d.z);
@@ -278,10 +280,15 @@ static void UpdateRoll(Roll& r, float delta_time)
 	}
 
 	g_RollWave = std::max(g_RollWave, r.wave);
+	const bool warned = r.time < ROLL_WARN;
 	r.time += delta_time;
 	if (r.time < ROLL_WARN)
 	{
 		return;
+	}
+	if (warned)
+	{
+		GameAudio_Play(SND_ROLL);
 	}
 	if (RollDistance(r) > r.half * 2.0f + ROLL_RADIUS)
 	{

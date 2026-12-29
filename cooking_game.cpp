@@ -12,6 +12,7 @@ LastUpdate : 2026/12/14
 #include <random>
 #include "cooking_game.h"
 #include "cooking_canvas.h"
+#include "game_audio.h"
 #include "FoodData.h"
 
 static std::mt19937 g_Random{ std::random_device{}() };
@@ -98,7 +99,8 @@ class PanFlip : public CookingGame
 	}
 
 public:
-	explicit PanFlip(bool signature) : m_Needed(signature ? 3 : 2) {}
+	explicit PanFlip(bool signature) : m_Needed(signature ? 3 : 2) { GameAudio_Play(SND_SIZZLE); }
+	~PanFlip() override { GameAudio_Stop(SND_SIZZLE); }
 
 	void Update(float dt, const CookingInput& in) override
 	{
@@ -123,6 +125,7 @@ public:
 
 			if (in.down && in.vy < -FLICK_MIN && m_Flips < m_Needed)
 			{
+				GameAudio_Play(SND_FLIP);
 				m_InAir = true;
 				m_TossScore = HeatScore(m_Heat);
 				m_VY = -std::clamp(-in.vy * 0.9f, 800.0f, 1050.0f);
@@ -150,6 +153,7 @@ public:
 			m_Heat = 0.0f;
 			if (fabsf(m_FoodX - m_PanX) <= PAN_HALF)
 			{
+				GameAudio_Play(SND_CATCH);
 				m_Points += m_TossScore;
 				m_FoodY = PAN_Y - FOOD_H * 0.5f;
 				m_Angle = 0.0f;
@@ -157,6 +161,7 @@ public:
 			}
 			else
 			{
+				GameAudio_Play(SND_DROP);
 				m_DropTimer = DROP_DELAY;
 				m_FoodY = PANEL_H + 40.0f;
 				m_Last = "Dropped!";
@@ -262,6 +267,7 @@ class StrainerShake : public CookingGame
 		if (fabsf(m_Extreme - m_TurnX) >= MIN_SWING)
 		{
 			m_Shakes++;
+			GameAudio_Play(SND_SHAKE);
 			SpawnDrops();
 			m_Bounce = 0.15f;
 			m_Last = "Shake!";
@@ -299,6 +305,7 @@ public:
 		if (fabsf(in.vx) > TOO_FAST && m_SpillCooldown <= 0.0f)
 		{
 			m_Spills++;
+			GameAudio_Play(SND_SPLASH);
 			m_SpillCooldown = 0.5f;
 			m_Last = "Too hard! Noodles flew out";
 		}
@@ -443,7 +450,8 @@ class PotStir : public CookingGame
 	const char* m_Last = "";
 
 public:
-	explicit PotStir(bool signature) : m_Needed(signature ? 4.0f : 3.0f) {}
+	explicit PotStir(bool signature) : m_Needed(signature ? 4.0f : 3.0f) { GameAudio_Play(SND_BUBBLE); }
+	~PotStir() override { GameAudio_Stop(SND_BUBBLE); }
 
 	void Update(float dt, const CookingInput& in) override
 	{
@@ -473,6 +481,7 @@ public:
 			if (m_Speed > MAX_SPEED && m_SplashTimer <= 0.0f)
 			{
 				m_Splashes++;
+				GameAudio_Play(SND_SPLASH);
 				m_SplashTimer = 0.4f;
 				m_Last = "Splash! Slower";
 			}
@@ -583,6 +592,7 @@ public:
 		{
 			m_InStroke = true;
 			m_Shakes++;
+			GameAudio_Play(SND_SALT);
 			Sprinkle();
 			m_Last = "Shake!";
 			if (in.vy > TOO_HARD)
