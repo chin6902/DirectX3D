@@ -505,7 +505,6 @@ void PotAttack_DrawDecals()
 
 static void DrawDrop(const Drop& d)
 {
-	const float fall = d.time - (WARN_TIME - FALL_TIME);
 	if (d.wait > 0.0f)
 	{
 		return;

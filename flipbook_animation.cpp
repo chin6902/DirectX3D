@@ -203,15 +203,6 @@ void FlipBookAnimation_Update(float delta_time)
 // ============================================================================
 // Draw
 // ============================================================================
-static void GetFramePixel(const FlipBookAnimation& anim, float& texture_x, float& texture_y)
-{
-    const int col = anim.pattern_current_count % anim.pattern_column_count_max;
-    const int row = anim.pattern_current_count / anim.pattern_column_count_max;
-
-    texture_x = static_cast<float>(col * anim.pattern_width);
-    texture_y = static_cast<float>(row * anim.pattern_height);
-}
-
 /*void FlipBookAnimation_Draw(int animation_id, float x, float y, float width, float height)
 {
     FlipBookAnimation_Draw(animation_id, x, y, width, height, SpriteDrawParams{});

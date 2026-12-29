@@ -34,12 +34,6 @@ float Canvas_GetScale()
 	return g_Scale;
 }
 
-void Canvas_ScreenToPanel(int screen_x, int screen_y, float left, float top, float* panel_x, float* panel_y)
-{
-	*panel_x = screen_x / g_Scale - left;
-	*panel_y = screen_y / g_Scale - top;
-}
-
 void Canvas_Shadow(float x, float ground_y, float rx, float height)
 {
 	const float h = std::max(height, 0.0f);

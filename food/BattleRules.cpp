@@ -75,8 +75,8 @@ static const Order kOrders[] =
 static const PaceRow kPace[]
 {
 	//from  boss wait  order time
-	{ 1,    18.0f,     1.5f },
-	{ 3,    14.0f,     1.3f },
+	{ 1,    15.0f,     1.5f },
+	{ 3,    13.0f,     1.3f },
 	{ 6,    10.0f,     1.15f },
 	{ 9,    7.0f,      1.0f },
 };

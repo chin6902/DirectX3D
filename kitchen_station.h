@@ -16,6 +16,5 @@ void KitchenStation_Update(float real_delta_time);
 void KitchenStation_Draw();							
 
 float KitchenStation_GetCameraShift();				
-void  KitchenStation_ScreenToWork(int screen_x, int screen_y, float* x, float* y);	
 
 #endif

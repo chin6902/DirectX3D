@@ -142,11 +142,6 @@ float KitchenStation_GetCameraShift()
 	return Ease(g_Slide) * (STATION_W + MARGIN) * 0.5f;
 }
 
-void KitchenStation_ScreenToWork(int screen_x, int screen_y, float* x, float* y)
-{
-	Canvas_ScreenToPanel(screen_x, screen_y, WorkLeft() + GAME_X, MARGIN + WORK_Y + GAME_Y, x, y);
-}
-
 // --- Drawing ---
 
 static void DrawGauge(float y)

@@ -16,6 +16,7 @@ LastUpdate : 2026/10/21
 #include "input_keyboard.h"
 #include "model.h"
 #include "collision3d_debug.h"
+#include "game_audio.h"
 
 #include "player_mode.h"
 #include "game_map.h"
@@ -187,6 +188,7 @@ void GamePlayer_Update(float delta_time)
     // --- Jump & gravity ---
     if (InputKeyboard_IsTrigger(KK_SPACE) && g_IsGrounded)
     {
+		GameAudio_Play(SND_JUMP);
 		g_State = PREJUMP;
 		g_AccumulatedTime = 0.0f;
     }

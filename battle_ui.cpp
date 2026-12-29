@@ -41,24 +41,6 @@ static void DrawHealthBar(const char* label, const Health& health, const ImVec4&
 	ImGui::PopStyleColor();
 }
 
-static void DrawFocusGauge()
-{
-	const float gauge = PlayerMode_GetFocusGauge();
-	const bool  focus = (PlayerMode_Get() == kInput_Focus);
-
-	char overlay[64];
-	snprintf(overlay, sizeof(overlay), focus ? "FOCUS  %.0f%%" : "Focus %.0f%%  (Enter)", gauge * 100.0f);
-
-	// Blue while in Focus, grey when there is not enough to start.
-	ImVec4 color = focus ? ImVec4(0.35f, 0.60f, 0.95f, 1.0f)
-		: PlayerMode_CanFocus() ? ImVec4(0.55f, 0.55f, 0.75f, 1.0f)
-		: ImVec4(0.40f, 0.40f, 0.40f, 1.0f);
-
-	ImGui::PushStyleColor(ImGuiCol_PlotHistogram, color);
-	ImGui::ProgressBar(gauge, ImVec2(-1.0f, 0.0f), overlay);
-	ImGui::PopStyleColor();
-}
-
 static void DrawOrder()
 {
 	const Order& order = Battle_GetOrder();

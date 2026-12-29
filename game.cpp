@@ -87,7 +87,7 @@ static bool g_RunStarted = false;
 
 static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
 static constexpr float INSPECT_ZOOM = 0.85f;
-static constexpr float MOUSE_LOOK_SPEED = 0.0025f;
+static constexpr float MOUSE_LOOK_SPEED = 0.00125f;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;

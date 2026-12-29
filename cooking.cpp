@@ -11,6 +11,7 @@ LastUpdate : 2026/12/10
 
 #include <memory>
 #include <string>
+#include <algorithm>
 
 #include "cooking.h"
 #include "cooking_game.h"
@@ -26,6 +27,7 @@ LastUpdate : 2026/12/10
 static constexpr float GRADE_PERFECT = 0.8f;
 static constexpr float GRADE_GOOD = 0.5f;
 static constexpr float PLATE_SECONDS = 18.0f;		// the longest wait for the AI's picture
+static constexpr float CURSOR_SPEED = 1.0f;
 
 static bool     g_Active = false;
 static int      g_RequestId = -1;
@@ -43,6 +45,7 @@ static float       g_PlateTime = 0.0f;
 static CookQuality g_Quality = kCook_Good;
 
 // The mouse, last frame 
+static float g_CursorX = 0.0f, g_CursorY = 0.0f;
 static float g_PrevX = 0.0f, g_PrevY = 0.0f;
 static bool  g_HasPrev = false;
 
@@ -129,16 +132,21 @@ static void UpdatePlating(float real_delta_time)
 
 static CookingInput ReadInput(float dt)
 {
+	const bool locked = InputMouse_IsRelative();
+	const float dx = locked ? InputMouse_GetX() * CURSOR_SPEED : 0.0f;
+	const float dy = locked ? InputMouse_GetY() * CURSOR_SPEED : 0.0f;
+
+	g_CursorX = std::clamp(g_CursorX + dx, 0.0f, PANEL_W);
+	g_CursorY = std::clamp(g_CursorY + dy, 0.0f, PANEL_H);
+
 	CookingInput in;
-	KitchenStation_ScreenToWork(InputMouse_GetX(), InputMouse_GetY(), &in.x, &in.y);
-	if (g_HasPrev && dt > 0.0f)
+	in.x = g_CursorX;
+	in.y = g_CursorY;
+	if (dt > 0.0f)
 	{
-		in.vx = (in.x - g_PrevX) / dt;
-		in.vy = (in.y - g_PrevY) / dt;
+		in.vx = dx / dt;		// from the hand, so a flick also counts at the edge
+		in.vy = dy / dt;
 	}
-	g_PrevX = in.x;
-	g_PrevY = in.y;
-	g_HasPrev = true;
 
 	in.down = InputMouse_IsPress(MOUSE_BUTTON_LEFT);
 	in.pressed = InputMouse_IsTrigger(MOUSE_BUTTON_LEFT);
@@ -167,7 +175,6 @@ bool Cooking_Start(const std::vector<Ingredient>& items)
 	g_Active = true;
 	g_RequestId = id;
 	g_HasFood = false;
-	g_HasPrev = false;
 	g_Finished = false;
 	g_Game.reset();
 	g_Items = items;
@@ -192,7 +199,7 @@ void Cooking_Update(float real_delta_time)
 	if (g_Plating)
 	{
 		UpdatePlating(real_delta_time);
-		return;		// before Backspace: a cooked dish can't be cancelled
+		return;		
 	}
 
 	if (InputKeyboard_IsTrigger(KK_BACK))
@@ -218,7 +225,7 @@ void Cooking_Update(float real_delta_time)
 		if (g_HasFood)
 		{
 			g_Game = CookingGame_CreateFor(g_Food);
-			g_HasPrev = false;
+			g_Game->GetStart(&g_CursorX, &g_CursorY);
 		}
 		return;
 	}
@@ -276,6 +283,11 @@ void Cooking_DrawUI()
 	Canvas_Text(16.0f, 32.0f, g_Game->GetHint(), { 200, 200, 200 });
 
 	g_Game->Draw();
+
+	// The cursor: gold while the button is held
+	const bool held = InputMouse_IsPress(MOUSE_BUTTON_LEFT);
+	Canvas_Circle(g_CursorX, g_CursorY, 8.0f, { 30, 25, 20 });
+	Canvas_Circle(g_CursorX, g_CursorY, 5.0f, held ? CanvasColor{ 255, 210, 80 } : CanvasColor{ 255, 255, 255 });
 
 	Canvas_Text(16.0f, PANEL_H + 10.0f, "[Backspace] cancel", { 150, 150, 150 });
 }

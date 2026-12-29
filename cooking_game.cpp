@@ -221,6 +221,8 @@ public:
 	float GetScore() const override { return m_Points / m_Needed; }
 	const char* GetName() const override { return "Pan flip"; }
 	const char* GetHint() const override { return "Hold the button, flick UP when golden, then catch it"; }
+	void GetStart(float* x, float* y) const override { *x = 200.0f; *y = PAN_Y; }
+
 };
 
 class StrainerShake : public CookingGame
@@ -426,6 +428,8 @@ public:
 	float GetScore() const override { return Clamp01(1.0f - 0.25f * m_Spills); }
 	const char* GetName() const override { return "Strainer"; }
 	const char* GetHint() const override { return "Hold the button and shake left and right"; }
+	void GetStart(float* x, float* y) const override { *x = 200.0f; *y = Y; }
+
 };
 
 class PotStir : public CookingGame
@@ -534,6 +538,8 @@ public:
 	float GetScore() const override { return Clamp01(1.0f - 0.25f * m_Splashes); }
 	const char* GetName() const override { return "Stir the pot"; }
 	const char* GetHint() const override { return "Hold the button and stir in circles"; }
+	void GetStart(float* x, float* y) const override { *x = CX + 85.0f; *y = CY; }
+
 };
 
 class SeasonShake : public CookingGame
@@ -640,6 +646,7 @@ public:
 	float GetScore() const override { return Clamp01(1.0f - 0.25f * m_TooSalty); }
 	const char* GetName() const override { return "Season"; }
 	const char* GetHint() const override { return "Hold the button and shake down"; }
+	void GetStart(float* x, float* y) const override { *x = 200.0f; *y = 140.0f; }
 };
 
 // ============================================================

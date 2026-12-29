@@ -73,19 +73,6 @@ void MouseUI_Update(float delta_time)
 	}
 }
 
-static void DrawPart(int part, const XMFLOAT3& color, float alpha)
-{
-	if (alpha <= 0.0f) { return; }
-
-	SpriteDrawParams p;
-	p.color = color;
-	p.alpha = alpha;
-
-	Sprite_Draw(g_texture, POS_X, POS_Y, DRAW_W, DRAW_H,
-		static_cast<float>(part * CELL_W), 0.0f,
-		CELL_W, CELL_H, p);
-}
-
 void MouseUI_Draw()
 {
 }

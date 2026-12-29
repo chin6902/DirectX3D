@@ -69,7 +69,7 @@ static constexpr SoundDef g_SoundDef[] =
 	{ "assets/sounds/opening.wav",        1,      0.24f, 1.00f, 0.00f,   0.00f,   false, false },
 
 	// --- boss ---
-	{ "assets/sounds/pot_land.wav",       6,      0.45f, 1.00f, 0.12f,   0.05f,   false, false },
+	{ "assets/sounds/pot_land2.wav",      5,      0.35f, 1.00f, 0.12f,   0.05f,   false, false },
 	{ "assets/sounds/roll.wav",           2,      0.65f, 1.00f, 0.04f,   0.50f,   false, false },
 	{ "assets/sounds/boss_jump.wav",      1,      0.44f, 1.00f, 0.00f,   0.00f,   false, false },
 	{ "assets/sounds/boss_slam.wav",      1,      1.00f, 1.00f, 0.03f,   0.00f,   false, false },

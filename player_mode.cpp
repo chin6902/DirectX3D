@@ -35,11 +35,13 @@ static float g_InspectWait = 0.0f;
 
 static void UpdateMouseMode()
 {
-	g_MouseLook = (g_Mode == kInput_Explore || g_Mode == kInput_Inspect) && !InputKeyboard_IsPress(KK_LEFTALT);
+	const bool alt = InputKeyboard_IsPress(KK_LEFTALT);
+	g_MouseLook = (g_Mode == kInput_Explore || g_Mode == kInput_Inspect) && !alt;
 
-	if (g_MouseLook != InputMouse_IsRelative())
+	const bool lock = (g_Mode != kInput_Focus) && !alt;
+	if (lock != InputMouse_IsRelative())
 	{
-		InputMouse_SetMode(g_MouseLook ? MOUSE_POSITION_MODE_RELATIVE : MOUSE_POSITION_MODE_ABSOLUTE);
+		InputMouse_SetMode(lock ? MOUSE_POSITION_MODE_RELATIVE : MOUSE_POSITION_MODE_ABSOLUTE);
 	}
 }
 

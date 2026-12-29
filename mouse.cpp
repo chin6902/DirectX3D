@@ -247,8 +247,11 @@ void Mouse_ProcessMessage(UINT message, WPARAM wParam, LPARAM lParam)
 
                 if (!(raw.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
 
-                    gState.x = raw.data.mouse.lLastX;
-                    gState.y = raw.data.mouse.lLastY;
+                    if (WaitForSingleObjectEx(gRelativeRead, 0, FALSE) == WAIT_OBJECT_0) {
+                        gState.x = gState.y = 0;
+                    }
+                    gState.x += raw.data.mouse.lLastX;
+                    gState.y += raw.data.mouse.lLastY;
 
                     ResetEvent(gRelativeRead);
                 }

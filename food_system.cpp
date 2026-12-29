@@ -1,5 +1,5 @@
 /*============================================================================
-Contents   :  [food_system.h]
+Contents   :  [food_system.cpp]
 
 Author     : Chin Qing You
 LastUpdate : 2026/11/21
@@ -37,7 +37,6 @@ static vector<PendingWord> g_Pending;	// oldest first
 
 #ifdef _DEBUG
 // One line per result in Visual Studio's Output window.
-// Names are left out: Japanese text sent with OutputDebugStringA looks broken there.
 static void DebugPrintResult(const FoodResult& res)
 {
 	const FoodData& f = res.food;
@@ -116,9 +115,6 @@ int FoodSystem_Request(const char* word)
 		return FOOD_REQUEST_REJECTED;
 	}
 
-	// Empty (or only spaces) or too long: say so before anything else.
-	// (AIService::Request has the same 60-byte rule; this keeps the answer
-	//  "rejected" even while other words are waiting.)
 	string key = NormalizeKey(word);
 	if (key.empty() || key.size() > 60)
 	{

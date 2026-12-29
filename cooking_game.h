@@ -34,6 +34,7 @@ public:
 	virtual float GetScore() const = 0;
 	virtual const char* GetName() const = 0;
 	virtual const char* GetHint() const = 0;
+	virtual void GetStart(float* x, float* y) const = 0;
 };
 
 //factory
