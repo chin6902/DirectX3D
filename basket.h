@@ -13,6 +13,7 @@ struct Ingredient;
 
 const int BASKET_SIZE = 5;
 const int TYPE_CHARGE = 3;		
+const bool TYPING_ON = false;
 
 void Basket_Initialize();
 void Basket_Finalize();

@@ -49,6 +49,7 @@ static constexpr float SPIT_RADIUS = 1.4f;
 static constexpr float SPIT_SPLASH_HEIGHT = 3.0f;
 static constexpr float DISH_HIT_RADIUS = 0.3f;
 static constexpr float SPIT_HIT_RADIUS = 0.4f;
+static constexpr float IMPACT_GAP = 0.6f;
 
 enum FlightShape
 {
@@ -205,9 +206,28 @@ static void HurtPlayer(const XMFLOAT3& from)
 	}
 }
 
+static XMFLOAT3 ImpactPoint(const Dish& d)
+{
+	const GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
+	const Camera* camera = CameraManager_GetActive();
+	if (d.kind != kKind_Serve || !boss || !camera)
+	{
+		return d.position;
+	}
+
+	const CollisionAABB box = boss->GetAABB();
+	const XMFLOAT3 c = box.GetCenter();
+	const XMFLOAT3& eye = camera->GetPosition();
+	const float dx = eye.x - c.x;
+	const float dz = eye.z - c.z;
+	const float distance = std::max(sqrtf(dx * dx + dz * dz), 0.001f);
+	const float out = box.GetHalfWidth() + IMPACT_GAP;
+	return { c.x + dx / distance * out, d.position.y, c.z + dz / distance * out };
+}
+
 static void Land(Dish& d)
 {
-	GameExplosion_Spawn(d.position);
+	GameExplosion_Spawn(ImpactPoint(d));
 	if (d.kind == kKind_Serve)
 	{
 		GameEvent_Post(kGameEvent_ServeLanded);

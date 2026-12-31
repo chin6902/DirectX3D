@@ -9,9 +9,12 @@ LastUpdate : 2026/12/09
 #ifndef BATTLE_RULES_H
 #define BATTLE_RULES_H
 
+#include <random>
 #include "FoodData.h"
 
 const int MAX_SERVE = 3;
+const int AVOID_FROM = 2;			// "NO sweet": 0 or 1 is still fine
+const int EXTREME_FROM = 8;			// a need this high is an EXTREME order
 
 enum OpeningKind
 {
@@ -52,7 +55,11 @@ enum CookQuality
 
 struct Order
 {
+	int			level = 1;				// 1 easy .. 3 hard, see PaceRow
+	const char* say = "";				// what the boss says
 	Taste		need;
+	int			avoid = -1;				// this taste must stay under AVOID_FROM. -1 = none
+	const char* wish = "";				// a tag like "seafood": bonus damage, never required
 	const char* ingredient = "";
 	const char* cuisine = "";
 	float		seconds = 45.0f;
@@ -80,6 +87,9 @@ struct ServeResult
 	bool  signature = false;
 	bool  firstTime = false;
 	bool  perfect = false;
+	bool  avoidOK = true;
+	bool  wishOK = false;
+	bool  delicious = false;
 	int   opening = kOpening_None;
 	float perFood = 0.0f;
 	float damage = 0.0f;
@@ -95,11 +105,21 @@ struct PaceRow
 	int fromOrder;
 	float bossWait;
 	float orderTime;
+	int   level;
 };
+
+// Which order comes next: random, but no row twice before its level is used up
+struct OrderPicker
+{
+	vector<bool> used;
+	int last = -1;
+};
+int PickOrder(OrderPicker& picker, int orderNumber, mt19937& random);
 
 const PaceRow& GetPace(int orderNumber);
 
 float CookMultiplier(CookQuality quality);
+float HarmonyMultiplier(int harmony);			// 8 or more: Delicious x1.3
 const char* CookQualityName(CookQuality quality);
 
 int StrongestTaste(const FoodData& food);

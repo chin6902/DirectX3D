@@ -88,6 +88,8 @@ static bool g_RunStarted = false;
 static constexpr float FOCUS_CAMERA_TURN_SPEED = 4.0f;
 static constexpr float INSPECT_ZOOM = 0.85f;
 static constexpr float MOUSE_LOOK_SPEED = 0.00125f;
+static const float BOSS_TILT = XMConvertToRadians(12.0f);
+static constexpr float TILT_SPEED = 1.5f;
 
 static State g_GameState = STATE_PLAYING;
 static bool  g_IsChangeScene = false;
@@ -234,6 +236,8 @@ static void EnterEndState(bool cleared)
 	g_EndTimer = cleared ? END_HOLD_CLEAR : END_HOLD_GAMEOVER;
 
 	GameAudio_StopMusic();
+	GameAudio_Stop(SND_SIZZLE);		
+	GameAudio_Stop(SND_BUBBLE);
 	Result_SetOutcome(cleared, 1, g_RunTime);
 }
 
@@ -333,7 +337,7 @@ void Game_Update(float delta_time)
 		GameEnemy* boss = EnemyManager_FindFirst(kEnemyType_Boss);
 		if (!exploring && boss)
 		{
-			PlayerCamera_Get().TurnTowards(boss->GetPosition(), FOCUS_CAMERA_TURN_SPEED, delta_time);
+			PlayerCamera_Get().HoldTilt(!exploring && boss, BOSS_TILT, TILT_SPEED, delta_time);
 		}
 
 		if (exploring && !DebugMode_IsFreeCamera() && InputKeyboard_IsTrigger(KK_H))

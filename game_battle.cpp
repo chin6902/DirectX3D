@@ -37,6 +37,9 @@ static const int   kRevealCount = sizeof(kRevealAt) / sizeof(kRevealAt[0]);
 static const float NEW_SECONDS = 2.5f;
 static const float LOW_TIME = 10.0f;
 
+static OrderPicker g_Picker;
+static std::mt19937 g_Random{ std::random_device{}() };
+
 static bool  g_Known[TASTE_COUNT] = {};
 static float g_NewTimer[TASTE_COUNT] = {};
 static int   g_NextReveal = 0;
@@ -82,7 +85,7 @@ static void RevealNextHidden()
 
 static void StartOrder(int index)
 {
-	g_OrderIndex = index % OrderCount();
+	g_OrderIndex = index;
 	g_OrderTime = Battle_GetOrderSeconds();
 
 	for (int k = 0; k < TASTE_COUNT; k++)
@@ -96,7 +99,7 @@ static void StartOrder(int index)
 static void NextOrder()
 {
 	g_OrderNumber++;
-	StartOrder(g_OrderIndex + 1);
+	StartOrder(PickOrder(g_Picker, g_OrderNumber, g_Random));
 }
 
 static int FindFreeSlot()
@@ -114,6 +117,7 @@ static int FindFreeSlot()
 
 static void DamagePlayer(float damage)
 {
+	GameAudio_Play(SND_HURT);
 	if (g_Player.Damage(damage))
 	{
 		GameEvent_Post(kGameEvent_PlayerDefeated);
@@ -183,7 +187,7 @@ void Battle_Initialize()
 	g_LandedListener = GameEvent_Subscribe(kGameEvent_ServeLanded, []() { OnServeLanded(); });
 
 	g_OrderNumber = 1;
-	StartOrder(0);
+	StartOrder(PickOrder(g_Picker, g_OrderNumber, g_Random));
 
 	g_Opening = kOpening_None;
 	g_LastFood = FoodData{};

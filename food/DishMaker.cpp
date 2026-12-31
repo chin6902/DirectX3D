@@ -12,18 +12,15 @@ LastUpdate : 2026/12/26
 #include <algorithm>
 
 // The stronger the dish, the better its ingredients must fit together
-struct HarmonyRow
-{
-    int maxTotal;
-    int needed;
-};
-static const HarmonyRow kHarmony[] =
-{
-    { 6, 3 },
-    { 12, 5 },
-    { 18, 7 },
-    { 99, 8 },
-};
+// Too much of the same
+static const int kRiskySame = 3;
+static const int kTooMuchSame = 4;
+
+// One taste, added up from the seasonings only
+static const int kRiskyTaste = 9;
+static const int kTooMuchTaste = 12;
+
+static const int kStrongTaste = 3;      // from here on a taste counts as strong. All four strong = too much
 
 // What comes out when it can't be eaten
 static const char* const kBadDishes[] =
@@ -90,16 +87,84 @@ Taste SumTaste(const vector<Ingredient>& items)
     return sum;
 }
 
-int HarmonyNeeded(int totalTaste)
+RiskResult CheckRisk(const vector<Ingredient>& items)
 {
-    for (const HarmonyRow& row : kHarmony)
+    RiskResult r;
+    auto raise = [&r](Risk risk, const string& reason)
     {
-        if (totalTaste <= row.maxTotal)
+        if (risk > r.risk)
         {
-            return row.needed;
+            r.risk = risk;
+            r.reason = reason;
+        }
+    };
+
+    Taste seasoning;
+    bool special = false;
+    for (const Ingredient& item : items)
+    {
+        special = special || item.rarity != kRarity_Common;
+        if (item.role != kRole_Seasoning)
+        {
+            continue;       // a lot of the same main is only a big portion
+        }
+        for (int k = 0; k < TASTE_COUNT; k++)
+        {
+            seasoning.value[k] += item.taste.value[k];
+        }
+
+        const int same = (int)count_if(items.begin(), items.end(), [&item](const Ingredient& other) { return other.name == item.name; });
+        const string text = to_string(same) + " x " + item.name;
+        if (same >= kTooMuchSame)
+        {
+            return { kRisk_TooMuch, text };     // nothing can save this
+        }
+        if (same >= kRiskySame)
+        {
+            raise(kRisk_Risky, text);
         }
     }
-    return 10;
+
+    const Taste sum = SumTaste(items);
+    int strong = 0;
+    for (int k = 0; k < TASTE_COUNT; k++)
+    {
+        strong += (sum.value[k] >= kStrongTaste) ? 1 : 0;
+        if (seasoning.value[k] >= kRiskyTaste)
+        {
+            raise(seasoning.value[k] >= kTooMuchTaste ? kRisk_TooMuch : kRisk_Risky, string("very ") + TasteName(k));
+        }
+    }
+    if (strong == TASTE_COUNT)
+    {
+        raise(kRisk_TooMuch, "every taste at once");
+    }
+
+    // Something special holds the dish together: one step safer
+    if (special && r.risk > kRisk_Safe)
+    {
+        r.risk = static_cast<Risk>(r.risk - 1);
+    }
+    if (r.risk == kRisk_Safe)
+    {
+        r.reason.clear();
+    }
+    return r;
+}
+
+static void MakeBad(FoodData& food, int look, const string& name, const string& reason)
+{
+    food.bad = true;
+    food.badLook = look;
+    food.name = name;
+    food.nameJa.clear();
+    food.reason = reason;
+    food.sweet = food.salty = food.sour = food.spicy = 0;
+}
+
+void BurnDish(FoodData& food)
+{
+    MakeBad(food, 0, kBadDishes[0], "Too risky for that cooking.");
 }
 
 void FinishDish(FoodData& food, const vector<Ingredient>& items)
@@ -124,27 +189,25 @@ void FinishDish(FoodData& food, const vector<Ingredient>& items)
     }
     SanitizeFood(food);
 
-    // One ingredient alone always fits with itself
-    food.bad = items.size() > 1 && food.harmony < HarmonyNeeded(TasteTotal(sum));
-    if (food.bad)
+    const RiskResult r = CheckRisk(items);
+    food.risky = (r.risk == kRisk_Risky);
+    food.bad = false;
+    if (r.risk == kRisk_TooMuch)
     {
         const int count = sizeof(kBadDishes) / sizeof(kBadDishes[0]);
-        food.badLook = HashString(food.recipe) % count;
-        food.name = kBadDishes[food.badLook];
-        food.nameJa.clear();
-        food.sweet = food.salty = food.sour = food.spicy = 0;
+        const int look = HashString(food.recipe) % count;
+
+        // "4 x Salt" -> "Salt Mountain"
+        const size_t x = r.reason.find(" x ");
+        const string name = (x != string::npos) ? r.reason.substr(x + 3) + " Mountain" : kBadDishes[look];
+        MakeBad(food, look, name, "Too much: " + r.reason + ".");
     }
 }
 
+// Looks random, but the same recipe always gets the same: 5 to 9
 static int OfflineHarmony(const vector<Ingredient>& items)
 {
-    const Taste sum = SumTaste(items);
-    int kinds = 0;
-    for (int v : sum.value)
-    {
-        kinds += (v >= 2) ? 1 : 0;
-    }
-    return max(9 - 2 * max(kinds - 2, 0) - max((int)items.size() - 3, 0), 0);
+    return 5 + (HashString(RecipeKey(items)) >> 4) % 5;
 }
 
 FoodData MakeOfflineDish(const vector<Ingredient>& items)
@@ -168,7 +231,6 @@ FoodData MakeOfflineDish(const vector<Ingredient>& items)
     food.name = string(m.before) + mainName + m.after;
     food.cookMethod = m.method;
     food.harmony = OfflineHarmony(items);
-    food.reason = "too many tastes in one pot";
     FinishDish(food, items);
     food.source = FoodSource::Fallback;
     return food;

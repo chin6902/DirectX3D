@@ -50,6 +50,8 @@ public:
 	void Hide() { m_Visible = false; }
 
 private:
+	void UpdateSpit(float delta_time);
+
 	StateMachine<EnemyBoss> m_Machine{ *this };
 	float m_Angle{};
 	bool  m_Visible{ true };
@@ -57,7 +59,7 @@ private:
 	int   m_ServeListener{ 0 };
 	bool  m_Awake{ false };
 	int   m_Attack{};
-	bool  m_HasSpit{};
+	float m_SpitTimer{};		// > 0: a missed dish comes back soon
 	FoodData m_SpitFood{};
 	float m_Squash{};
 	float m_Sway{};

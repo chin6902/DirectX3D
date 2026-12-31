@@ -138,15 +138,25 @@ void InfoCard_DrawDish(int slot, float x, float y)
 
 	snprintf(text, sizeof(text), "%s x%.1f", CookQualityName(quality), CookMultiplier(quality));
 	Canvas_Text(8.0f, 88.0f, text, quality == kCook_Perfect ? kMainColor : kSoft, 15.0f);
+	if (HarmonyMultiplier(dish.harmony) > 1.0f)
+	{
+		Canvas_Text(DISH_CARD_W - 44.0f, 88.0f, "Yum!", kOk, 15.0f);
+	}
 
 	// Every taste. Where the order's need is known: is it enough?
 	const Taste taste = TasteOf(dish);
-	const Taste& need = Battle_GetOrder().need;
+	const Order& order = Battle_GetOrder();
+	const Taste& need = order.need;
 	for (int k = 0; k < TASTE_COUNT; k++)
 	{
 		const float row = 110.0f + k * 26.0f;
 		const bool asked = need.value[k] > 0 && Battle_IsTasteKnown(k);
-		if (asked)
+		const bool avoided = (k == order.avoid);
+		if (avoided)
+		{
+			snprintf(text, sizeof(text), "%d max %d", taste.value[k], AVOID_FROM - 1);
+		}
+		else if (asked)
 		{
 			snprintf(text, sizeof(text), "%d / %d", taste.value[k], need.value[k]);
 		}
@@ -155,7 +165,8 @@ void InfoCard_DrawDish(int slot, float x, float y)
 			snprintf(text, sizeof(text), "%d", taste.value[k]);
 		}
 		Canvas_Text(8.0f, row, TasteName(k), kTasteColor[k], 14.0f);
-		Canvas_Text(DISH_CARD_W - (asked ? 50.0f : 22.0f), row, text, !asked ? kWhite : (taste.value[k] >= need.value[k] ? kOk : kLow), 14.0f);
+		const bool fine = avoided ? taste.value[k] < AVOID_FROM : taste.value[k] >= need.value[k];
+		Canvas_Text(DISH_CARD_W - (avoided ? 58.0f : asked ? 50.0f : 22.0f), row, text, (asked || avoided) ? (fine ? kOk : kLow) : kWhite, 14.0f);
 		Canvas_Bar(8.0f, row + 17.0f, DISH_CARD_W - 16.0f, 5.0f, taste.value[k] / 10.0f, kTasteColor[k]);
 	}
 	Canvas_Begin(0.0f, 0.0f);

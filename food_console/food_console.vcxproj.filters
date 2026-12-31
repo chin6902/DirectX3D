@@ -60,6 +60,9 @@
     <ClCompile Include="..\food\ImageService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\food\DishForm.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\food\AIService.h">
@@ -87,6 +90,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\food\ImageService.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\food\DishForm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

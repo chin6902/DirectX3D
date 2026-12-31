@@ -1,5 +1,5 @@
 // Tests for the AI pictures of the dishes.
-// Part 1 needs no internet. Part 2 paints 3 dishes with the real AI (about 0.03 dollars each).
+// Part 1 needs no internet. Part 2 paints 6 dishes with the real AI (about 0.03 dollars each).
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -46,6 +46,9 @@ static void TestParts()
     const string prompt = DishPicturePrompt(dish, items);
     Check("the main is the star, not the first ingredient", prompt.find("The Dragon meat is the star") != string::npos);
     Check("a stew comes in a pot", prompt.find("small black pot") != string::npos);
+    dish.form = "Pie";
+    const string piePrompt = DishPicturePrompt(dish, items);
+    Check("a pie looks like a pie, not like a stew", piePrompt.find("lattice crust") != string::npos && piePrompt.find("small black pot") == string::npos);
     Check("the body is JSON", json::parse(BuildImageRequestBody(prompt)).value("background", "") == "transparent");
 }
 
@@ -63,16 +66,21 @@ static void TestLive()
     service.Start(key);
     const vector<vector<string>> recipes =
     {
-        { "Beef", "Potato", "Tomato" },
-        { "Shrimp", "Chili", "Garlic" },
+        { "Kraken leg", "Lemon" },
+        { "Durian", "Egg", "Sugar" },
+        { "Mandrake", "Chicken", "Salt" },
         { "Dragon meat", "Potato" },
+        { "Beef", "Chili", "Chili", "Chili" },
+        { "Pork", "Ghost pepper" },
     };
-    const char* const methods[] = { "stew", "fry", "grill" };
+    const char* const forms[] = { "Hot Pot", "Cake", "Gratin", "Steak", "Burger", "Gyoza" };
     for (size_t i = 0; i < recipes.size(); i++)
     {
         const vector<Ingredient> items = Items(recipes[i]);
         FoodData dish = MakeOfflineDish(items);
-        dish.cookMethod = methods[i];
+        dish.form = forms[i];
+        dish.cookMethod = FindDishForm(dish.form)->method;
+        dish.name = RecipeNames({ items[0] }) + " " + dish.form;
         const auto start = chrono::steady_clock::now();
         service.Request(dish.recipe, DishPicturePrompt(dish, items));
 

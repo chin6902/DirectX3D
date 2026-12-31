@@ -25,6 +25,7 @@ public:
 
 	void TurnTowards(const DirectX::XMFLOAT3& point, float turn_speed, float delta_time);
 	void Tilt(float rotation_angle);
+	void HoldTilt(bool on, float angle, float turn_speed, float delta_time);	// on: go to this tilt. off: back to the player's
 
 	void SetScreenShift(float pixels) { m_ScreenShift = pixels; }
 	void SetZoom(float zoom) { m_Zoom = zoom; }
@@ -36,6 +37,9 @@ private:
 	float m_AngleY{ 0.0f };			// orbit around the target
 	float m_ScreenShift{ 0.0f };    // pixels, see SetScreenShift
 	float m_Zoom{ 1.0f };
+	bool  m_TiltHeld{ false };
+	bool  m_TiltReturns{ false };
+	float m_TiltBefore{ 0.0f };		// the player's own tilt
 };
 
 PlayerCamera& PlayerCamera_Get();

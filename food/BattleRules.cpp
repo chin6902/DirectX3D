@@ -15,6 +15,7 @@ static const float kWrongCuisineScale = 0.5f;
 static const float kCritical = 2.0f;
 static const float kPartialShare = 0.7f;
 static const float kPartialDamage = 0.5f;
+static const float kWishDamage = 1.5f;
 
 static const float kCreativity[] = { 1.2f, 0.8f, 0.6f };
 
@@ -59,26 +60,38 @@ static const CookRow kCookRows[kCook_Max]
 
 static const Order kOrders[] =
 {
-	// sweet salty sour spicy   ingr. cuisine  seconds damage attack  shown
-	{ { 0,   0,    0,   3 },   "",   "",      90.0f,  10.0f, 1.0f,  TASTE_SPICY },		// tutorial: nothing hidden
-	{ { 4,   0,    0,   0 },   "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SWEET },
-	{ { 0,   3,    3,   0 },   "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SOUR },		// 1 hidden
-	{ { 3,   0,    0,   3 },   "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SPICY },
-	{ { 0,   4,    0,   5 },   "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SALTY },
-	{ { 3,   0,    5,   0 },   "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SOUR },
-	{ { 3,   3,    0,   3 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SALTY },		// 2 hidden
-	{ { 0,   3,    3,   3 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SPICY },
-	{ { 3,   3,    3,   0 },   "",   "",      90.0f,  18.0f, 1.0f,  TASTE_SWEET },
-	{ { 0,   3,    4,   3 },   "",   "",      90.0f,  20.0f, 1.0f,  TASTE_SOUR },
+	//lv  the boss says                    sweet salty sour spicy    avoid        wish       ingr. cuisine  seconds damage attack  shown
+	{ 0, "Something hot, please.",      { { 0,   0,    0,   3 } },   -1,          "",        "",   "",      90.0f,  10.0f, 1.0f,  TASTE_SPICY },		// the first order of every fight
+	// --- 1: one taste
+	{ 1, "My sweet tooth hurts!",       { { 4,   0,    0,   0 } },   -1,          "",        "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SWEET },
+	{ 1, "Give me sea breeze.",         { { 0,   4,    0,   0 } },   -1,          "seafood", "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SALTY },
+	{ 1, "Make me pucker up!",          { { 0,   0,    4,   0 } },   -1,          "",        "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SOUR },
+	{ 1, "Breakfast! With sugar!",      { { 4,   0,    0,   0 } },   -1,          "egg",     "",   "",      75.0f,  12.0f, 1.0f,  TASTE_SWEET },
+	// --- 2: two tastes (one hidden), or one taste and a limit
+	{ 2, "Salty... and what else?",     { { 0,   3,    3,   0 } },   -1,          "",        "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SOUR },
+	{ 2, "Hot, with a surprise.",       { { 3,   0,    0,   3 } },   -1,          "",        "",   "",      80.0f,  14.0f, 1.0f,  TASTE_SPICY },
+	{ 2, "I want to sweat!",            { { 0,   4,    0,   5 } },   -1,          "noodles", "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SALTY },
+	{ 2, "Sour, but not alone.",        { { 3,   0,    5,   0 } },   -1,          "",        "",   "",      80.0f,  16.0f, 1.0f,  TASTE_SOUR },
+	{ 2, "I'm on a diet.",              { { 0,   0,    5,   0 } },   TASTE_SWEET, "",        "",   "",      80.0f,  15.0f, 1.0f,  TASTE_SOUR },
+	{ 2, "My tongue is burnt.",         { { 0,   5,    0,   0 } },   TASTE_SPICY, "rice",    "",   "",      80.0f,  15.0f, 1.0f,  TASTE_SALTY },
+	{ 2, "Dessert, no tricks!",         { { 6,   0,    0,   0 } },   TASTE_SALTY, "",        "",   "",      80.0f,  15.0f, 1.0f,  TASTE_SWEET },
+	// --- 3: extreme, or three tastes
+	{ 3, "BURN ME!",                    { { 0,   0,    0,   8 } },   -1,          "",        "",   "",      95.0f,  20.0f, 1.0f,  TASTE_SPICY },
+	{ 3, "SUGAR RUSH!",                 { { 8,   0,    0,   0 } },   -1,          "",        "",   "",      95.0f,  20.0f, 1.0f,  TASTE_SWEET },
+	{ 3, "SOUR POWER!",                 { { 0,   0,    8,   0 } },   -1,          "",        "",   "",      95.0f,  20.0f, 1.0f,  TASTE_SOUR },
+	{ 3, "THE WHOLE OCEAN!",            { { 0,   8,    0,   0 } },   -1,          "seafood", "",   "",      95.0f,  20.0f, 1.0f,  TASTE_SALTY },
+	{ 3, "Surprise me.",                { { 3,   3,    0,   3 } },   -1,          "",        "",   "",      95.0f,  18.0f, 1.0f,  TASTE_SALTY },
+	{ 3, "Guess what I like.",          { { 0,   3,    3,   3 } },   -1,          "",        "",   "",      95.0f,  18.0f, 1.0f,  TASTE_SPICY },
+	{ 3, "Everything but fire.",        { { 3,   3,    3,   0 } },   TASTE_SPICY, "",        "",   "",      95.0f,  20.0f, 1.0f,  TASTE_SWEET },
 };
 
 static const PaceRow kPace[]
 {
-	//from  boss wait  order time
-	{ 1,    15.0f,     1.5f },
-	{ 3,    13.0f,     1.3f },
-	{ 6,    10.0f,     1.15f },
-	{ 9,    7.0f,      1.0f },
+	//from  boss wait  order time  level
+	{ 1,    15.0f,     1.5f,         1 },
+	{ 3,    13.0f,     1.3f,         2 },
+	{ 6,    10.0f,     1.15f,        3 },
+	{ 9,    7.0f,      1.0f,         3 },
 };
 
 static const int kOrderCount = sizeof(kOrders) / sizeof(kOrders[0]);
@@ -135,6 +148,67 @@ const PaceRow& GetPace(int orderNumber)
 	}
 
 	return *found;
+}
+
+// How well the ingredients go together is the AI's opinion. It is only a bonus, never a "no".
+struct HarmonyRow
+{
+	int   from;
+	float multiplier;
+};
+static const HarmonyRow kHarmony[] =
+{
+	{ 8, 1.3f },		// Delicious!
+	{ 4, 1.0f },
+	{ 0, 0.8f },		// strange
+};
+
+float HarmonyMultiplier(int harmony)
+{
+	for (const HarmonyRow& row : kHarmony)
+	{
+		if (harmony >= row.from)
+		{
+			return row.multiplier;
+		}
+	}
+	return 1.0f;
+}
+
+int PickOrder(OrderPicker& picker, int orderNumber, mt19937& random)
+{
+	if (orderNumber <= 1)
+	{
+		picker.used.assign(kOrderCount, false);
+		picker.last = 0;
+		return 0;
+	}
+
+	const int level = GetPace(orderNumber).level;
+	vector<int> free;
+	for (int round = 0; round < 2 && free.empty(); round++)
+	{
+		for (int i = 0; i < kOrderCount; i++)
+		{
+			if (kOrders[i].level != level)
+			{
+				continue;
+			}
+			if (round == 1)
+			{
+				picker.used[i] = false;		// this level is used up: start again
+			}
+			if (!picker.used[i] && i != picker.last)
+			{
+				free.push_back(i);
+			}
+		}
+	}
+
+	const int pick = free[uniform_int_distribution<int>(0, (int)free.size() - 1)(random)];
+	picker.used[pick] = true;
+	picker.last = pick;
+	return pick;
 }
 
 float CookMultiplier(CookQuality quality)
@@ -307,7 +381,10 @@ ServeResult JudgeDish(const Order& order, const FoodData& dish, CookQuality qual
 		r.tasteOK[i] = (r.total.value[i] >= order.need.value[i]);
 	}
 
-	r.met = !dish.bad && Reaches(r.total, order.need, 1.0f);
+	r.avoidOK = order.avoid < 0 || r.total.value[order.avoid] < AVOID_FROM;
+
+	// The taste it should not have: only half the damage, but no miss
+	r.met = !dish.bad && Reaches(r.total, order.need, 1.0f) && r.avoidOK;
 	r.partial = !dish.bad && !r.met && Reaches(r.total, order.need, kPartialShare);
 	if (!r.met && !r.partial)
 	{
@@ -317,7 +394,10 @@ ServeResult JudgeDish(const Order& order, const FoodData& dish, CookQuality qual
 	const OpeningRow& open = GetOpening(opening);
 	r.opening = (open.multiplier != 1.0f) ? opening : kOpening_None;
 	r.perfect = (quality == kCook_Perfect);
-	r.damage = order.damage * CookMultiplier(quality) * (r.met ? 1.0f : kPartialDamage) * open.multiplier;
+	r.delicious = HarmonyMultiplier(dish.harmony) > 1.0f;
+	r.wishOK = order.wish[0] != '\0' && HasIngredient(dish, order.wish);
+	r.damage = order.damage * CookMultiplier(quality) * HarmonyMultiplier(dish.harmony) * (r.met ? 1.0f : kPartialDamage)
+		* (r.wishOK ? kWishDamage : 1.0f) * open.multiplier;
 	return r;
 }
 
@@ -326,7 +406,8 @@ string DishMessage(const Order& order, const FoodData& dish, const ServeResult& 
 	char buf[256];
 	if (result.met || result.partial)
 	{
-		snprintf(buf, sizeof(buf), "%s %d damage", result.met ? "Hit!" : "Almost! Half damage:", (int)(result.damage + 0.5f));
+		const char* how = result.met ? "Hit!" : result.avoidOK ? "Almost! Half damage:" : "It has the wrong taste too! Half damage:";
+		snprintf(buf, sizeof(buf), "%s %d damage%s%s", how, (int)(result.damage + 0.5f), result.delicious ? "  Delicious!" : "", result.wishOK ? "  Just what I wished for!" : "");
 		return buf;
 	}
 	if (dish.bad)

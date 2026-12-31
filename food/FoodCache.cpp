@@ -2,7 +2,7 @@
 #include <fstream>
 #include <filesystem>
 
-static const int kCacheVersion = 15;
+static const int kCacheVersion = 16;
 
 void FoodCache::Load(const string& path)
 {

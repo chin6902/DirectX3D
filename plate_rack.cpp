@@ -99,7 +99,7 @@ void PlateRack_Draw()
 
 		if (i == 0 && used)
 		{
-			p.color = { 1.0f, 0.85f, 0.2f };		// gold: F serves this one
+			p.color = { 1.0f, 0.85f, 0.2f };		// gold
 			Sprite_Draw(g_TexWhite, x - BORDER, y - BORDER, PLATE_SIZE + BORDER * 2, PLATE_SIZE + BORDER * 2, p);
 		}
 		p.color = { 0.13f, 0.15f, 0.19f };

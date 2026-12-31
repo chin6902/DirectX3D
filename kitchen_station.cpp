@@ -147,17 +147,14 @@ float KitchenStation_GetCameraShift()
 static void DrawGauge(float y)
 {
 	const float gauge = PlayerMode_GetFocusGauge();
-	const bool  focus = (PlayerMode_Get() == kInput_Focus);
+	const bool  used = (PlayerMode_Get() == kInput_Focus || PlayerMode_Get() == kInput_Inspect);
 
-	const CanvasColor color = focus ? CanvasColor{ 70, 130, 230 }
-		: PlayerMode_CanFocus() ? CanvasColor{ 120, 120, 180 }
-	: CanvasColor{ 150, 150, 150 };
-
-	Canvas_Text(16.0f, y, "FOCUS", kInk);
-	Canvas_Bar(84.0f, y, STATION_W - 100.0f, 20.0f, gauge, color);
-	if (PlayerMode_Get() == kInput_Explore && PlayerMode_CanFocus())
+	Canvas_Text(16.0f, y, "SLOW", kInk);
+	Canvas_Bar(84.0f, y, STATION_W - 100.0f, 20.0f, gauge, used ? CanvasColor{ 70, 130, 230 } : CanvasColor{ 120, 120, 180 });
+	if (PlayerMode_Get() == kInput_Explore)
 	{
-		Canvas_Text(92.0f, y + 2.0f, "[Enter] type an ingredient", { 255, 255, 255 }, 15.0f);		// on the bar
+		Canvas_Text(92.0f, y + 2.0f, "[Enter] type an ingredient", { 255, 255, 255 }, 15.0f);		
+		Canvas_Text(92.0f, y + 2.0f, "[Right mouse] look closer", { 255, 255, 255 }, 15.0f);		
 	}
 }
 

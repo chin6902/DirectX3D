@@ -19,7 +19,8 @@ LastUpdate : 2026/12/08
 static constexpr float FOCUS_SECONDS = 15.0f;
 static constexpr float REFILL_SECONDS = 6.0f;
 static constexpr float FOCUS_MIN_START = 0.25f;
-static constexpr float INSPECT_COOLDOWN = 1.0f;		// between two holds
+static constexpr float INSPECT_COOLDOWN = 1.0f;		
+static constexpr float INSPECT_SECONDS = 5.0f;
 
 static const float kModeTimeScale[kInput_Max] = {
 	1.0f,   // kInput_Explore
@@ -95,7 +96,14 @@ void PlayerMode_Update(float real_delta_time)
 		}
 		break;
 	case kInput_Inspect:
-		// A finished answer waits until you let go, so the minigame never jumps in
+		g_Gauge = std::max(g_Gauge - real_delta_time / INSPECT_SECONDS, 0.0f);
+		GameTime_SetScale(g_Gauge > 0.0f ? kModeTimeScale[kInput_Inspect] : 1.0f);
+		
+		// A dish that waits for its picture still gets done. The minigame waits until you let go.
+		if (Cooking_IsPlating())
+		{
+		Cooking_Update(real_delta_time);
+		}
 		if (!InputMouse_IsPress(MOUSE_BUTTON_RIGHT))
 		{
 			g_InspectWait = INSPECT_COOLDOWN;

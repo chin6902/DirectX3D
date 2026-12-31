@@ -114,7 +114,7 @@ static bool IsFree(float x, float z)
 	return true;
 }
 
-// The tastes the order needs that nothing on the stage has
+// How much of each needed taste is still missing on the stage
 static Taste MissingOnStage()
 {
 	Taste missing = Battle_GetOrder().need;
@@ -122,9 +122,9 @@ static Taste MissingOnStage()
 	{
 		for (int k = 0; k < TASTE_COUNT; k++)
 		{
-			if (f.active && f.item.taste.value[k] >= 2)
+			if (f.active)
 			{
-				missing.value[k] = 0;
+				missing.value[k] = std::max(missing.value[k] - f.item.taste.value[k], 0);
 			}
 		}
 	}
@@ -219,7 +219,7 @@ static void UpdateItem(FieldItem& f, float delta_time)
 		IngredientDrop_Toss(pushed);
 	}
 
-	GameAudio_PlayPitched(SND_PICKUP, 0.9f + 0.08f * Basket_GetCount());		
+	GameAudio_PlayPitched(SND_PICKUP, 0.9f + 0.08f * Basket_GetCount());
 }
 
 void IngredientDrop_Initialize()

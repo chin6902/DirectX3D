@@ -25,6 +25,7 @@ LastUpdate : 2026/12/25
 #include "game_audio.h"
 #include "AIService.h"
 #include "info_card.h"
+#include "DishMaker.h"
 
 static constexpr float SLOT = 84.0f;
 static constexpr float GAP = 8.0f;
@@ -223,7 +224,7 @@ int Basket_GetCount()
 
 bool Basket_CanType()
 {
-	return g_Charge >= TYPE_CHARGE && g_TypedId < 0;
+	return TYPING_ON && g_Charge >= TYPE_CHARGE && g_TypedId < 0;
 }
 
 void Basket_WaitForTyped(int request_id)
@@ -239,10 +240,10 @@ void Basket_Draw()
 		const float x = LEFT + i * (SLOT + GAP);
 		const bool used = i < (int)g_Slots.size();
 
-		// Border: gold = picked, otherwise the rarity
+		// Border: lime = picked, otherwise the rarity
 		if (used)
 		{
-			p.color = g_Slots[i].picked ? DirectX::XMFLOAT3{ 1.0f, 0.85f, 0.2f } : IngredientIcon_RarityColor(g_Slots[i].item.rarity);
+			p.color = g_Slots[i].picked ? DirectX::XMFLOAT3{ 0.55f, 1.0f, 0.1f } : IngredientIcon_RarityColor(g_Slots[i].item.rarity);
 			p.alpha = g_Slots[i].picked ? 1.0f : 0.6f;
 			Sprite_Draw(g_TexWhite, x - BORDER, TOP - BORDER, SLOT + BORDER * 2.0f, SLOT + BORDER * 2.0f, p);
 		}
@@ -257,6 +258,40 @@ void Basket_Draw()
 	}
 }
 
+// What C would do now: three lamps and the reason
+static void DrawRisk()
+{
+	struct RiskRow { const char* text; CanvasColor color; };
+	static const RiskRow kRows[kRisk_Max] =
+	{
+		{ "SAFE",{ 110, 220, 110 } },
+		{ "RISKY",{ 255, 170,  50 } },
+		{ "TOO MUCH",{ 255,  80,  65 } },
+	};
+
+	const std::vector<Ingredient> items = GetChosen();
+	if (!HasMain(items))
+	{
+		return;
+	}
+	const RiskResult r = CheckRisk(items);
+	const RiskRow& row = kRows[r.risk];
+	const float x = LEFT + BASKET_SIZE * (SLOT + GAP) + 18.0f;
+	Canvas_Begin(x - 10.0f, TOP - BORDER);
+	Canvas_Panel(174.0f, SLOT + BORDER * 2.0f, { 20, 24, 30, 230 }, row.color);
+	Canvas_Begin(0.0f, 0.0f);
+	for (int i = 0; i < kRisk_Max; i++)
+	{
+		Canvas_Box(x + 22.0f + i * 50.0f, TOP + 12.0f, 44.0f, 12.0f, 0.0f, i <= r.risk ? row.color : CanvasColor{ 70, 75, 85 });
+	}
+	Canvas_Text(x, TOP + 24.0f, row.text, row.color, 22.0f);
+	Canvas_Text(x, TOP + 50.0f, r.reason.c_str(), { 240, 235, 225 }, 15.0f);
+	if (r.risk == kRisk_Risky)
+	{
+		Canvas_Text(x, TOP + 67.0f, "A bad minigame burns it", { 200, 190, 175 }, 14.0f);
+	}
+}
+
 static std::string GetHint()
 {
 	if (g_NoteTimer > 0.0f) return g_Note;
@@ -268,6 +303,25 @@ static std::string GetHint()
 	return "[1-5] pick   [C] cook all";
 }
 
+// The typing chance: three dots, then the key
+static void DrawTyping()
+{
+	const float x = LEFT + BASKET_SIZE * (SLOT + GAP) + 12.0f;
+	Canvas_Text(x, TOP + 4.0f, "Type", { 240, 235, 225 }, 16.0f);
+	for (int i = 0; i < TYPE_CHARGE; i++)
+	{
+		Canvas_Circle(x + 8.0f + i * 20.0f, TOP + 38.0f, 7.0f, i < g_Charge ? CanvasColor{ 255, 190, 60 } : CanvasColor{ 75, 80, 90 });
+	}
+	if (g_TypedId >= 0)
+	{
+		Canvas_Text(x, TOP + 54.0f, "Asking...", { 255, 215, 120 }, 15.0f);
+	}
+	else if (Basket_CanType())
+	{
+		Canvas_Text(x, TOP + 54.0f, "[Enter]", { 255, 215, 120 }, 15.0f);
+	}
+}
+
 void Basket_DrawText()
 {
 	Canvas_Begin(0.0f, 0.0f);
@@ -277,7 +331,7 @@ void Basket_DrawText()
 	{
 		const float x = LEFT + i * (SLOT + GAP);
 		const char key[2] = { (char)('1' + i), '\0' };
-		Canvas_Text(x + 5.0f, TOP + 2.0f, key, g_Slots[i].picked ? CanvasColor{ 255, 215, 60 } : CanvasColor{ 160, 165, 175 }, 16.0f);
+		Canvas_Text(x + 5.0f, TOP + 2.0f, key, g_Slots[i].picked ? CanvasColor{ 160, 255, 60 } : CanvasColor{ 160, 165, 175 }, 16.0f);
 		Canvas_Text(x + 5.0f, TOP + SLOT - 18.0f, g_Slots[i].item.name.c_str(), { 245, 240, 230 }, 13.0f);
 		InfoCard_DrawTasteNumbers(g_Slots[i].item.taste, x + SLOT - 3.0f, TOP + 2.0f);
 	}
@@ -292,19 +346,12 @@ void Basket_DrawText()
 		InfoCard_DrawTotal(GetChosen(), LEFT - 2.0f, cardY - 38.0f);
 	}
 
-	// The typing chance: three dots, then the key
-	const float x = LEFT + BASKET_SIZE * (SLOT + GAP) + 12.0f;
-	Canvas_Text(x, TOP + 4.0f, "Type", { 240, 235, 225 }, 16.0f);
-	for (int i = 0; i < TYPE_CHARGE; i++)
+	if (TYPING_ON)
 	{
-		Canvas_Circle(x + 8.0f + i * 20.0f, TOP + 38.0f, 7.0f, i < g_Charge ? CanvasColor{ 255, 190, 60 } : CanvasColor{ 75, 80, 90 });
+		DrawTyping();
 	}
-	if (g_TypedId >= 0)
+	else
 	{
-		Canvas_Text(x, TOP + 54.0f, "Asking...", { 255, 215, 120 }, 15.0f);
-	}
-	else if (Basket_CanType())
-	{
-		Canvas_Text(x, TOP + 54.0f, "[Enter]", { 255, 215, 120 }, 15.0f);
+		DrawRisk();		// the same place
 	}
 }

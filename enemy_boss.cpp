@@ -14,6 +14,7 @@ LastUpdate : 2026/12/07
 #include "model.h"
 #include "texture.h"
 #include "circle_shadow.h"
+#include "billboard.h"
 #include "game_explosion.h"
 #include "game_player.h"
 #include "game_battle.h"
@@ -29,8 +30,8 @@ LastUpdate : 2026/12/07
 
 using namespace DirectX;
 
-static constexpr float BOSS_MODEL_SCALE = 0.01f;    
-static constexpr int   BOSS_BODY_HP = 1;      
+static constexpr float BOSS_MODEL_SCALE = 0.01f;
+static constexpr int   BOSS_BODY_HP = 1;
 
 static constexpr float FIRST_WAIT = 3.0f;		// after the first dish lands
 static constexpr float CROUCH_TIME = 0.8f;		// the warning before the jump
@@ -38,8 +39,11 @@ static constexpr float JUMP_TIME = 1.0f;
 static constexpr float JUMP_HEIGHT = 6.0f;
 static constexpr float CHANCE_TIME = 5.0f;		// after the jump: CHANCE TIME (x2)
 static constexpr float REST_TIME = 2.0f;		// after the pots: a short rest (x1.5)
-static constexpr float SPIT_WINDUP = 0.5f;
-static constexpr float SPIT_RECOVER = 0.4f;
+static constexpr int   STAR_COUNT = 4;			// dizzy: they fly around the head
+static constexpr float STAR_SIZE = 0.7f;
+static constexpr float STAR_SPEED = 4.0f;
+static constexpr float SPIT_WINDUP = 0.5f;		// from the miss to the spit
+static constexpr float SPIT_PUFF = 0.5f;
 static constexpr float SQUASH_Y = 0.35f;		// crouched: this much shorter
 static constexpr float SQUASH_XZ = 0.2f;		// and this much wider
 
@@ -57,6 +61,7 @@ static const BossPart kBossParts[] =
 
 static MODEL* s_pModel{ nullptr };
 static int    s_TexRing{ -1 };
+static int    s_TexStar{ -1 };
 
 // ============================================================
 // States
@@ -111,7 +116,7 @@ public:
 	void Update(EnemyBoss& boss, float delta_time) override
 	{
 		m_Time += delta_time;
-		boss.SetSquash(0.25f);		// sits down, out of breath
+		boss.SetSquash(0.25f + 0.12f * sinf(m_Time * 7.0f));		// sits down and breathes deeply
 		boss.ApplyPhysics(delta_time);
 		if (m_Time >= REST_TIME)
 		{
@@ -218,42 +223,6 @@ private:
 	float m_Time{};
 };
 
-class BossSpit : public State<EnemyBoss>
-{
-public:
-	explicit BossSpit(const FoodData& food) : m_Food(food) {}
-
-	void Exit(EnemyBoss& boss) override { boss.SetSquash(0.0f); }
-	void Update(EnemyBoss& boss, float delta_time) override
-	{
-		m_Time += delta_time;
-		boss.FacePlayer();
-		boss.ApplyPhysics(delta_time);
-
-		if (!m_Spat)
-		{
-			boss.SetSquash(0.5f * std::min(m_Time / SPIT_WINDUP, 1.0f));	
-			if (m_Time >= SPIT_WINDUP)
-			{
-				GameAudio_Play(SND_SPIT);
-				Projectile_Spit(m_Food, boss.GetMouth(), GamePlayer_GetPosition());
-				boss.SetSquash(0.0f);
-				m_Spat = true;
-			}
-		}
-		else if (m_Time >= SPIT_WINDUP + SPIT_RECOVER)
-		{
-			boss.ChangeState(std::make_unique<BossIdle>(Battle_GetBossWait() * 0.5f));
-		}
-	}
-	const char* GetName() const override { return "Spit"; }
-
-private:
-	FoodData m_Food;
-	float    m_Time{};
-	bool     m_Spat{ false };
-};
-
 class BossDefeated : public State<EnemyBoss>
 {
 public:
@@ -291,16 +260,16 @@ EnemyBoss::EnemyBoss(const XMFLOAT3& position) : GameEnemy(position, BOSS_BODY_H
 	m_Machine.ChangeState(std::make_unique<BossWait>());
 
 	m_DefeatedListener = GameEvent_Subscribe(kGameEvent_BossDefeated, [this]()
-	{
-		m_Machine.ChangeState(std::make_unique<BossDefeated>());
-	});
+		{
+			m_Machine.ChangeState(std::make_unique<BossDefeated>());
+		});
 
 	m_ServeListener = GameEvent_Subscribe(kGameEvent_ServeDone, [this]()
 		{
 			m_Awake = true;
 			if (const FoodData* food = Battle_GetSpitBack())
 			{
-				m_HasSpit = true;
+				m_SpitTimer = SPIT_WINDUP;
 				m_SpitFood = *food;
 			}
 		});
@@ -316,6 +285,7 @@ bool EnemyBoss::LoadResources()
 {
 	s_pModel = ModelLoad("assets/models/chef_walrus.fbx", BOSS_MODEL_SCALE, false);
 	s_TexRing = Texture_Load("fx/warn_ring", L"assets/textures/cook_ring.png");
+	s_TexStar = Texture_Load("fx/star", L"assets/textures/star.png");
 	return s_pModel != nullptr;
 }
 
@@ -327,21 +297,33 @@ void EnemyBoss::UnloadResources()
 		s_pModel = nullptr;
 	}
 	Texture_Release(s_TexRing);
+	Texture_Release(s_TexStar);
 }
 
 void EnemyBoss::Update(float delta_time)
 {
 	m_Clock += delta_time;
 	m_Machine.Update(delta_time);
+	UpdateSpit(delta_time);
+}
+
+// Not a state: a missed dish comes back at once, also in the middle of an attack
+void EnemyBoss::UpdateSpit(float delta_time)
+{
+	if (m_SpitTimer <= 0.0f || !m_Visible)
+	{
+		return;
+	}
+	m_SpitTimer -= delta_time;
+	if (m_SpitTimer <= 0.0f)
+	{
+		GameAudio_Play(SND_SPIT);
+		Projectile_Spit(m_SpitFood, GetMouth(), GamePlayer_GetPosition());
+	}
 }
 
 std::unique_ptr<State<EnemyBoss>> EnemyBoss::NextAttack()
 {
-	if (m_HasSpit)		// a missed dish comes back first
-	{
-		m_HasSpit = false;
-		return std::make_unique<BossSpit>(m_SpitFood);
-	}
 	// The next unlocked row from where we left off (row 0 is always unlocked)
 	const Health& hp = Battle_GetBossHealth();
 	const float share = (hp.max > 0.0f) ? hp.current / hp.max : 1.0f;
@@ -404,8 +386,10 @@ void EnemyBoss::Draw() const
 	const XMFLOAT3& c = aabb.GetCenter();
 
 	// Crouch: flatter and wider, so the jump reads before it happens
-	const float sy = 1.0f - SQUASH_Y * m_Squash;
-	const float sxz = 1.0f + SQUASH_XZ * m_Squash;
+	const float puff = (m_SpitTimer > 0.0f) ? SPIT_PUFF * (1.0f - m_SpitTimer / SPIT_WINDUP) : 0.0f;
+	const float squash = std::min(m_Squash + puff, 1.0f);
+	const float sy = 1.0f - SQUASH_Y * squash;
+	const float sxz = 1.0f + SQUASH_XZ * squash;
 
 	XMMATRIX w =
 		XMMatrixTranslation(-c.x, aabb.GetHalfHeight() - c.y, -c.z) *
@@ -448,6 +432,20 @@ void EnemyBoss::DrawEffects() const
 	const float size = GetAABB().GetHalfWidth() * 2.0f * (chance ? 2.0f : 1.4f) * pulse;
 	const XMFLOAT4 color = chance ? XMFLOAT4{ 1.0f, 0.85f, 0.2f, 0.95f } : XMFLOAT4{ 0.5f, 0.8f, 1.0f, 0.7f };
 	CircleShadow_DrawDecal(s_TexRing, { m_Position.x, 0.0f, m_Position.z }, { size, size }, color);
+
+	if (!chance)
+	{
+		return;
+	}
+	const CollisionAABB box = GetAABB();
+	const float top = box.GetCenter().y + box.GetHalfHeight() + 0.2f;
+	const float radius = box.GetHalfWidth() * 0.9f;
+	for (int i = 0; i < STAR_COUNT; i++)
+	{
+		const float a = m_Clock * STAR_SPEED + XM_2PI * i / STAR_COUNT;
+		const float y = top + 0.15f * sinf(a * 2.0f);
+		Billboard_Draw(s_TexStar, { m_Position.x + cosf(a) * radius, y, m_Position.z + sinf(a) * radius }, XMFLOAT2{ STAR_SIZE, STAR_SIZE });
+	}
 }
 
 CollisionAABB EnemyBoss::GetAABBAt(const XMFLOAT3& position) const

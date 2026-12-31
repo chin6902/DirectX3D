@@ -12,6 +12,7 @@ LastUpdate : 2026/12/27
 #include "OpenAiApi.h"          // kOpenAiHost, BuildOpenAiHeaders
 #include "HttpClient.h"
 
+#include <algorithm>
 #include <condition_variable>
 #include <cstdio>
 #include <deque>
@@ -25,7 +26,7 @@ static const char* kImageModel = "gpt-image-2.6-flare";     // the fast one
 static const char* kImageQuality = "low";
 static const char* kImageSize = "1024x1024";
 static const int   kImageTimeoutMs = 90000;
-static const int   kPictureVersion = 3;                     // raise it to draw every dish again
+static const int   kPictureVersion = 4;                     // raise it to draw every dish again
 
 // ============================================================
 // The question
@@ -52,6 +53,28 @@ static const char* const kDishware[] =
     "mint green", "black with a gold rim", "brown wood and clay", "light pink with flowers",
 };
 
+// What makes a special ingredient easy to see in the dish
+struct SpecialRow
+{
+    const char* name;
+    const char* look;
+};
+static const SpecialRow kSpecials[] =
+{
+    { "Durian",         "half of its spiky green durian shell holds or crowns the dish" },
+    { "Kraken leg",     "a big purple tentacle with suckers curls up out of the dish" },
+    { "Mandrake",       "a small sleeping root with a cute face and green leaves on its head sits on top" },
+    { "Umeboshi",       "one big wrinkled red pickled plum shines on top" },
+    { "Sage herb",      "softly glowing silver-green leaves lie on top" },
+    { "Ghost pepper",   "the steam above it has the shape of a small friendly ghost, bright red peppers" },
+    { "Moon honey",     "glowing golden honey runs down, with a crescent moon shape in it" },
+    { "Mermaid salt",   "sparkling light blue crystals and a pearl on top" },
+    { "Dragon meat",    "thick dark red meat with a few dragon scales, small flames burn on it" },
+    { "Kirin meat",     "golden meat with a soft holy glow and small swirling clouds" },
+    { "Phoenix egg",    "a shining orange egg with a flame-shaped feather in it" },
+    { "Thunder ginger", "small yellow lightning sparks jump over it" },
+};
+
 string DishPictureFile(const string& recipeKey)
 {
     char name[48];
@@ -61,14 +84,32 @@ string DishPictureFile(const string& recipeKey)
 
 string DishPicturePrompt(const FoodData& dish, const vector<Ingredient>& items)
 {
-    string mainName;
+    // The star is the rarest main. Special seasonings show up through kSpecials.
+    const Ingredient* star = nullptr;
+    string special;
+    string crowd;
     for (const Ingredient& item : items)
     {
-        if (item.role == kRole_Main && mainName.empty())
+        if (item.role == kRole_Main && (!star || item.rarity > star->rarity))
         {
-            mainName = item.name;
+            star = &item;
+        }
+
+        for (const SpecialRow& row : kSpecials)
+        {
+            if (item.name == row.name && special.find(row.look) == string::npos)
+            {
+                special += "Very important, " + item.name + ": " + row.look + ". ";
+            }
+        }
+        const auto same = count_if(items.begin(), items.end(), [&item](const Ingredient& other) { return other.name == item.name; });
+        if (same >= 3 && crowd.empty())
+        {
+            crowd = "There is a ridiculous, funny amount of " + item.name + ": it towers over everything. ";
         }
     }
+    const string mainName = star ? star->name : "";
+
     string how = kServed[0].how;
     for (const ServedRow& row : kServed)
     {
@@ -91,6 +132,7 @@ string DishPicturePrompt(const FoodData& dish, const vector<Ingredient>& items)
         "Cooked from: " + RecipeNames(items) + ". "
         + shape +
         "The " + mainName + " is the star: big and easy to recognize as a part of this dish. "
+        + special + crowd +
         "The other ingredients are mixed in as pieces, sauce or topping. "
         "Do not show raw ingredients lying next to each other. "
         "Style: hand-drawn cartoon food, a drawing and not a photo. "

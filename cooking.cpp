@@ -44,17 +44,15 @@ static bool        g_Plating = false;
 static float       g_PlateTime = 0.0f;
 static CookQuality g_Quality = kCook_Good;
 
-// The mouse, last frame 
+// Our own cursor, in panel pixels
 static float g_CursorX = 0.0f, g_CursorY = 0.0f;
-static float g_PrevX = 0.0f, g_PrevY = 0.0f;
-static bool  g_HasPrev = false;
 
-static const SoundId kDishSound[] = 
-{ 
-	SND_DISH_BAD, 
-	SND_DISH_GOOD, 
-	SND_DISH_PERFECT 
-};		
+static const SoundId kDishSound[] =
+{
+	SND_DISH_BAD,
+	SND_DISH_GOOD,
+	SND_DISH_PERFECT
+};
 
 static void End()
 {
@@ -82,16 +80,21 @@ static void PutOnRack(const FoodData& food, CookQuality quality)
 	End();
 }
 
+// Can't be eaten: it lands on the rack as it is
+static void PutBadDish(const FoodData& food)
+{
+	Battle_AddDish(food, kCook_Bad);
+	GameAudio_Play(SND_DISH_BAD);
+	const std::string message = food.name + "! " + food.reason;
+	Battle_SetMessage(message.c_str());
+	End();
+}
+
 static void OnFood(const FoodData& food)
 {
 	if (food.bad)
 	{
-		// Can't be eaten: no minigame, it lands on the rack as it is
-		Battle_AddDish(food, kCook_Bad);
-		GameAudio_Play(SND_DISH_BAD);
-		const std::string message = food.name + "! " + food.reason;
-		Battle_SetMessage(message.c_str());
-		End();
+		PutBadDish(food);
 		return;
 	}
 	g_Food = food;
@@ -108,6 +111,12 @@ static CookQuality Grade(float total)
 
 static void StartPlating(CookQuality quality)
 {
+	if (g_Food.risky && quality == kCook_Bad)
+	{
+		BurnDish(g_Food);		// a risky dish needs a good cook
+		PutBadDish(g_Food);
+		return;
+	}
 	g_Quality = quality;
 	g_Plating = true;
 	g_PlateTime = 0.0f;
@@ -167,6 +176,14 @@ void Cooking_Finalize()
 
 bool Cooking_Start(const std::vector<Ingredient>& items)
 {
+	// Too much of something: our code knows it can't work, so nobody has to ask the AI
+	if (CheckRisk(items).risk == kRisk_TooMuch)
+	{
+		g_Finished = false;
+		PutBadDish(MakeOfflineDish(items));
+		return true;
+	}
+
 	const int id = FoodSystem_RequestDish(items);
 	if (id < 0)
 	{
@@ -199,7 +216,7 @@ void Cooking_Update(float real_delta_time)
 	if (g_Plating)
 	{
 		UpdatePlating(real_delta_time);
-		return;		
+		return;
 	}
 
 	if (InputKeyboard_IsTrigger(KK_BACK))
@@ -281,6 +298,10 @@ void Cooking_DrawUI()
 	snprintf(title, sizeof(title), "%s: %s (%s)", g_Game->GetName(), g_Food.name.c_str(), g_Food.cookMethod.c_str());
 	Canvas_Text(16.0f, 12.0f, title, { 255, 230, 160 });
 	Canvas_Text(16.0f, 32.0f, g_Game->GetHint(), { 200, 200, 200 });
+	if (g_Food.risky)
+	{
+		Canvas_Text(PANEL_W - 190.0f, PANEL_H + 10.0f, "RISKY: don't burn it!", { 255, 170, 60 });
+	}
 
 	g_Game->Draw();
 

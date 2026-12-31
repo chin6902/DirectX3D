@@ -21,7 +21,7 @@ void PlayerCamera::Initialize(const XMFLOAT3& target, float length, float angle_
 	m_AngleX = angle_x;
 	m_AngleY = angle_y;
 
-	Update(0.0f);   
+	Update(0.0f);
 }
 
 void PlayerCamera::Update(float /*delta_time*/)
@@ -38,7 +38,7 @@ void PlayerCamera::Update(float /*delta_time*/)
 
 	// start behind the target, tilt down (X), then orbit (Y)
 	const XMMATRIX rotation = XMMatrixRotationX(m_AngleX) * XMMatrixRotationY(m_AngleY);
-	const XMVECTOR offset = XMVector3TransformNormal(XMVectorSet(0.0f, 0.0f, -m_Length, 0.0f), rotation);
+	const XMVECTOR offset = XMVector3TransformNormal(XMVectorSet(0.0f, 0.0f, -length, 0.0f), rotation);
 
 	XMFLOAT3 position;
 	XMStoreFloat3(&position, XMLoadFloat3(&target) + offset);
@@ -90,6 +90,35 @@ void PlayerCamera::Tilt(float rotation_angle)
 	static const float MIN_TILT = XMConvertToRadians(5.0f);
 	static const float MAX_TILT = XMConvertToRadians(60.0f);
 	m_AngleX = std::clamp(m_AngleX + rotation_angle, MIN_TILT, MAX_TILT);
+	if (rotation_angle != 0.0f)
+	{
+		m_TiltReturns = false;		// the player looks around again: don't pull against the hand
+	}
+}
+
+void PlayerCamera::HoldTilt(bool on, float angle, float turn_speed, float delta_time)
+{
+	if (on && !m_TiltHeld && !m_TiltReturns)
+	{
+		m_TiltBefore = m_AngleX;
+	}
+	if (!on && m_TiltHeld)
+	{
+		m_TiltReturns = true;
+	}
+	m_TiltHeld = on;
+	if (!on && !m_TiltReturns)
+	{
+		return;
+	}
+
+	const float goal = on ? angle : m_TiltBefore;
+	const float step = turn_speed * delta_time;
+	m_AngleX += std::clamp(goal - m_AngleX, -step, step);
+	if (!on && m_AngleX == goal)
+	{
+		m_TiltReturns = false;
+	}
 }
 
 static PlayerCamera g_PlayerCamera;

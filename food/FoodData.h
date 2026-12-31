@@ -47,6 +47,7 @@ struct FoodData
     string         nameJa;
     string         description;
     int            harmony = 10;
+    bool           risky = false;        // a bad minigame burns it
     bool           bad = false;
     vector<int>    icons;
     string         recipe;
